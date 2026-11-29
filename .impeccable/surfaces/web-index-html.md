@@ -7,7 +7,7 @@ related_targets: []
 
 ## Scope
 
-`GET /` of the roost service: the whole product in one page, signed out and signed in. Mode: **Operate**. Phone first (390px), recorded on desktop for the demo.
+`GET /` of the roost service covers the signed-out landing page (**Persuade**) and the signed-in workspace (**Operate**). Phone first (390px), recorded on desktop for the demo.
 
 ## Audience and task
 
@@ -15,10 +15,10 @@ Anyone who has bills, bookings and letters, including non-technical people; hack
 
 ## Direction contract
 
-THESIS: one dark column of plain-language sections, with the next thing to do marked in yellow; refuses the chat thread, the busy dashboard and the cute bird theme.
+THESIS: a dark, phone-first page of plain-language sections, with the next thing to do marked in yellow. On wide screens, the deadline list and document controls sit side by side.
 OWN-WORLD: night #111 ground, #1b1b1b cards, #262626 inner surfaces, #f4f4f2 text, #a6a6a6 secondary, Schibsted Grotesk (self-hosted, OFL) in two weights, soft corners on a fixed scale, square urgency marks (filled / half / open) with words, yellow #ffd60a only on the next line, soft red #ff8a7a for lateness and destructive actions.
 STORY: "Never miss what your documents say is due": documents in, every date found, a morning email before each one.
-FIRST VIEWPORT (signed out): mark, display headline, lede, three numbered steps, then the sign-in card. (Signed in): Coming up first, grouped Overdue / This week / Later.
+FIRST VIEWPORT (signed out): mark, navigation, headline, Try roost button, and an interactive paper-and-reminder preview with a lease and electricity bill. Both sign-in buttons open the email-code dialog. (Signed in): Coming up first, grouped Overdue / This week / Later. From 1000px wide, Your documents starts beside Coming up.
 FINISH: audited Nov 26 (axe 0 violations signed out and in, desktop and phone; 44px targets; inline confirms move focus).
 
 ## Unresolved

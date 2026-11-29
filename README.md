@@ -1,8 +1,8 @@
 # roost
 
-**Never miss what your documents say is due.** Add your bills, bookings and letters; roost finds every deadline written in them and emails you the morning something is coming up.
+**Never miss what your documents say is due.** Add your bills, bookings and letters. roost pulls dated tasks into one list, quotes the line each date came from, and sends a morning email when something is due soon.
 
-roost runs on a [Fly.io Sprite](https://fly.io/sprites/). Your files live in **Box**, roost remembers them in **Pinecone**, and email goes through **AgentMail**, all through Sprites connectors, so the server holds no passwords or API keys. The dates come from fixed rules over your own words, not a language model.
+roost runs on a [Fly.io Sprite](https://fly.io/sprites/). **Box** stores your files. **Pinecone** finds and ranks passages from those files when you ask a question. **AgentMail** receives forwarded emails and sends sign-in codes and reminders. Fixed rules extract dates from the documents for Coming up and reminders. All three services run through Sprites connectors, so the Sprite holds no service API keys.
 
 Built for [Hacksgiving 2026](https://fly.io/hacksgiving/).
 

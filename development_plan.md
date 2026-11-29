@@ -147,8 +147,9 @@ credential.
 - [x] Web page at `GET /` (Swiss Data Sheet design via impeccable): token field, sample questions, decision
       sheet, nest list, re-ingest. Token-only access; judges get a token on request. **Superseded Nov 26** by
       the multi-user dark page (Phase 6); the token page and its routes are gone
-- [ ] 60–90 s screen demo (Playwright recording with labels), new story: sign in → try samples → Coming up →
-      upload a PDF bill → reminder email → ask → delete account (video = "bonus points" per rules)
+- [x] 60–90 s screen demo recorded in Playwright with labels. Sign in → try samples → Coming up →
+      upload a PDF bill → reminder email → ask → delete account. The recording uses fictional documents
+      and simulated connectors, disclosed on screen.
 - [x] `sprite checkpoint create --comment "MVP working"` before recording (checkpoint `v5`, Nov 25)
 - [ ] Upload the demo (YouTube unlisted or Loom) for the form's demo link (owner)
 - [ ] Post on X / Bluesky / LinkedIn / Reddit with the demo, **tag @flydotio**

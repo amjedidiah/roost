@@ -1,6 +1,6 @@
 ---
 name: roost
-description: Never miss what your documents say is due. A dark, one-column page that a non-technical person can use on a phone.
+description: Never miss what your documents say is due. A dark, phone-first workspace with a wider two-column layout on desktop.
 colors:
   night: "#111111"
   card: "#1b1b1b"
@@ -9,12 +9,16 @@ colors:
   text: "#f4f4f2"
   muted: "#a6a6a6"
   signal: "#ffd60a"
+  paper: "#eee9dc"
+  paper-edge: "#cfc3ad"
+  paper-muted: "#544b3f"
+  paper-shadow: "#000000b8"
   danger: "#ff8a7a"
   bright: "#ffffff"
 typography:
   display:
     fontFamily: "Schibsted Grotesk, Helvetica Neue, Helvetica, Arial, sans-serif"
-    fontSize: "clamp(38px, 10vw, 60px)"
+    fontSize: "clamp(40px, 8vw, 64px)"
     fontWeight: 700
     lineHeight: 1.02
     letterSpacing: "-0.035em"
@@ -130,11 +134,11 @@ components:
 
 **Creative North Star: "The Night Shelf"**
 
-roost is a quiet shelf of your own papers, read at night: one dark column, white type, and a single yellow mark on the next thing you must do. The page is for anyone, not just technical people: every control says what it does in plain words ("Add a document", "Check for changes", "Send me one now", "Delete my account"), and nothing needs explaining.
+roost is a quiet shelf of your own papers, read at night, with white type and a single yellow mark on the next thing you must do. Every control uses plain words ("Add a document", "Check for changes", "Send me one now", "Delete my account").
 
-It refuses three category defaults: the chat thread (roost is a list of dates, not a conversation), the busy dashboard (one column, four sections, no widgets or charts), and the cute bird theme (the roost idea lives only in the name). Dates come from fixed rules over the user's own words, and every item shows the file it came from.
+The dates lead the page, alongside the tools for working with your documents. The bird idea lives only in the name. Dates come from fixed rules over the user's own words, and every item shows the file it came from.
 
-The page is phone first. The same single column, 680px wide at most, serves desktop.
+The page is phone first. On wide screens, signed-in users can see upcoming dates and document controls side by side.
 
 **Key Characteristics:**
 - Near-black ground, off-white text, one grey for everything secondary.
@@ -152,7 +156,7 @@ Restrained: neutrals carry the page; yellow marks one line and a soft red marks 
 
 ### Neutral
 - **Night** (`night`, #111111): the page ground; the text colour on the primary button and on the yellow highlight; the inside of input fields.
-- **Card** (`card`, #1b1b1b): every card and list row: steps, due items, documents, reminders, account, the ask box.
+- **Card** (`card`, #1b1b1b): cards and list rows for due items, documents, reminders, account and the ask box.
 - **Raised** (`raised`, #262626): surfaces inside a card: the date block, the answer facts, the off state of the switch, the usage bar track, a disabled primary button.
 - **Line** (`line`, #333333): 1px borders on fields, pills, the demo note and the drop zone (dashed).
 - **Bright** (`bright`, #ffffff): the primary button's hover fill, and nothing else.
@@ -176,9 +180,9 @@ Restrained: neutrals carry the page; yellow marks one line and a soft red marks 
 **Character:** a neo-grotesk set tight and bold at display size and plain at reading size. Self-hosted as one variable woff2 (weights 400–700, SIL OFL 1.1) in `web/assets/`.
 
 ### Hierarchy
-- **Display** (700, clamp 38–60px, 1.02, -0.035em): the one signed-out headline.
+- **Display** (700, clamp 40–64px, 1.02, -0.035em): the one signed-out headline.
 - **Section** (700, 24px, -0.02em): section headings (Coming up, Your documents, Reminders, Ask about your documents, Your account). The lowercase mark in the top bar and the date number in a date block use the same size.
-- **Title** (700, 20px): the sign-in card heading and empty-state headings.
+- **Title** (700, 20px): the sign-in dialog heading and empty-state headings.
 - **Lede** (400, 18px, muted): the line under the headline; also the question text in the ask box.
 - **Item** (700, 17px, 1.35): the line of a due item. Input fields use 17px at 400.
 - **Body** (400, 16px, 1.5): running text and buttons.
@@ -193,22 +197,25 @@ Restrained: neutrals carry the page; yellow marks one line and a soft red marks 
 
 ## Layout
 
-One centred column, 680px at most, with a 20px side gutter. A 4px-based spacing scale (4, 8, 12, 16, 24, 32, 48, 64) runs the page. Sections are 48px apart; cards in a list are 8px apart.
+The single column is 680px at most with a 20px side gutter. A 4px-based spacing scale (4, 8, 12, 16, 24, 32, 48, 64) runs the page. Sections are 48px apart and cards in a list are 8px apart.
 
-- **Signed out:** top bar (mark), headline, lede, three numbered steps, the sign-in card, the demo note, footer.
+- **Signed out.** The slim sticky header keeps How it works and Sign in in view while scrolling. In-page links land below the header. The hero pairs the headline and Try roost button with an interactive example. Visitors can switch between a fictional lease and electricity bill to see the document excerpt and its plain-language reminder. The Powered by row uses provider logos sized for the dark background. The hero stacks on phones and sits side by side from 1000px wide. The steps, roadmap and footer follow. Sign in and Try roost open the same dialog with the email form and demo notice.
 - **Signed in:** top bar (mark, email, Sign out), then Coming up (grouped Overdue / This week / Later), Your documents (usage, drop zone, forward-by-email line, list), Reminders, Ask about your documents, Your account, footer.
+- **Signed in at 1000px and up.** Coming up sits in the wider left column. The other sections stack in the right column. The layout is at most 1184px wide, with a 48px gap between columns.
 - **Phones (480px and down):** form rows stack (field above a full-width button), the date column narrows to 52px.
+
+The roadmap is a vertical timeline with Next and Later milestones. Each milestone has a phase label and a short description.
 
 ## Elevation & Depth
 
-Flat. No shadows, blurs or gradients. Depth comes from three steps of ground (night, card, raised) and from space.
+The workspace uses flat surfaces (night, card and raised) and spacing. The landing example uses a warm paper surface, offset shadows and CSS perspective to give the document and reminder depth.
 
 ### Named Rules
 **The Three Grounds Rule.** Night is the page, card is a thing on the page, raised is a part of a thing. Never put a card on a card.
 
 ## Shapes
 
-Soft corners on a fixed scale: 20px for big cards, 14px for list rows and steps, 10px for fields, buttons and the date block, full rounding for pills, the switch and the usage bar, 4px for the yellow highlight. Lines are 1px. The only drawn shape is the 11px urgency square, inline SVG in the current text colour.
+Soft corners on a fixed scale: 20px for big cards, 14px for list rows, 10px for fields, buttons and the date block, full rounding for pills, the switch and the usage bar, 4px for the yellow highlight. Lines are 1px. How it works pairs each step number with a muted outline icon. Urgency uses an 11px square in the current text colour.
 
 ## Components
 
@@ -232,7 +239,10 @@ An 11px square: filled for Urgent, bottom half filled for Soon, open for Can wai
 Destructive actions never open a dialog. The control is replaced in place by the question and two choices ("Remove? Yes, remove / Cancel", "Yes, delete everything / Cancel"); focus moves to the confirming button, and back to the original control on Cancel.
 
 ### Motion
-New answers and items rise 10px and fade in (0.5s, `cubic-bezier(.16,1,.3,1)`); the yellow highlight sweeps in once. The usage bar grows with `transform: scaleX`. All of it is off under `prefers-reduced-motion: reduce`.
+
+On first opening the landing page, the example paper tilts slightly and settles once. The lease and bill examples crossfade in place over 340 ms. The incoming example briefly highlights the source date. In-page links scroll smoothly.
+
+The sign-in dialog and backdrop fade in and out. Its email and code forms ease into place as the dialog changes height. New deadline and document rows fade in, and existing rows slide into their new positions. Answers, confirmations and status messages use a short fade with a small change in position. The usage bar grows with `transform: scaleX`. With reduced motion enabled, state changes and in-page navigation are immediate.
 
 ## Do's and Don'ts
 

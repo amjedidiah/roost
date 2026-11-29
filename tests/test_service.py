@@ -47,7 +47,7 @@ class ServiceRoutesTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(headers["Content-Type"].startswith("text/html"))
         self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
-        self.assertIn(b"Never miss what your documents say is due.", body)
+        self.assertIn(b"Find the deadlines hiding in your paperwork.", body)
 
     def test_font_asset(self):
         status, headers, body = self.get("/assets/schibsted-grotesk.woff2")

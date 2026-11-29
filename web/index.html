@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>roost: never miss what your documents say is due</title>
-<meta name="description" content="Add your bills, bookings and letters. roost finds every deadline in them and emails you before each one.">
+<title>roost · Find the deadlines hiding in your paperwork</title>
+<meta name="description" content="Turn the deadlines in your bills, bookings and letters into email reminders. See the exact line each date came from.">
 <meta name="theme-color" content="#111111">
 <link rel="preload" href="/assets/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111111'/%3E%3Crect x='6' y='18' width='20' height='6' rx='1' fill='%23ffd60a'/%3E%3C/svg%3E">
@@ -24,6 +24,10 @@
   --text: #f4f4f2;
   --muted: #a6a6a6;
   --signal: #ffd60a;
+  --paper: #eee9dc;
+  --paper-edge: #cfc3ad;
+  --paper-muted: #544b3f;
+  --paper-shadow: #000000b8;
   --danger: #ff8a7a;
   --bright: #ffffff;
   --face: "Schibsted Grotesk", "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -31,6 +35,7 @@
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
   --r-sm: 10px; --r-md: 14px; --r-lg: 20px;
   --ease: cubic-bezier(.16, 1, .3, 1);
+  --landing-header-top-padding: calc(var(--s2) + env(safe-area-inset-top, 0px));
   color-scheme: dark;
 }
 
@@ -68,7 +73,7 @@ button { cursor: pointer; }
   color: var(--night);
   font-weight: 700;
   white-space: nowrap;
-  transition: background-color .2s var(--ease), transform .2s var(--ease);
+  transition: background-color .18s var(--ease), color .18s var(--ease), transform .18s var(--ease);
 }
 .btn:hover { background: var(--bright); }
 .btn:active { transform: scale(.98); }
@@ -82,10 +87,11 @@ button { cursor: pointer; }
   background: transparent;
   font-size: 14px;
   white-space: nowrap;
-  transition: background-color .2s var(--ease), border-color .2s var(--ease);
+  transition: background-color .18s var(--ease), border-color .18s var(--ease), color .18s var(--ease), transform .18s var(--ease);
 }
 .pill:hover { background: var(--card); border-color: var(--muted); }
-.pill:disabled { color: var(--muted); cursor: default; background: transparent; border-color: var(--line); }
+.pill:active, .link:active { transform: scale(.98); }
+.pill:disabled { color: var(--muted); cursor: default; background: transparent; border-color: var(--line); transform: none; }
 
 .link {
   padding: var(--s3) 0;
@@ -96,6 +102,7 @@ button { cursor: pointer; }
   color: var(--text);
   text-decoration: underline;
   text-underline-offset: 3px;
+  transition: color .18s var(--ease), opacity .18s var(--ease), transform .18s var(--ease);
 }
 .link.quiet { color: var(--muted); }
 .link.quiet:hover { color: var(--text); }
@@ -109,6 +116,7 @@ button { cursor: pointer; }
   border-radius: var(--r-sm);
   background: var(--night);
   font-size: 17px;
+  transition: border-color .18s var(--ease);
 }
 .field::placeholder { color: var(--muted); opacity: 1; }
 .field:focus-visible { outline: none; border-color: var(--text); }
@@ -117,51 +125,167 @@ button { cursor: pointer; }
 .muted { color: var(--muted); }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .note { margin: var(--s3) 0 0; font-size: 15px; }
-.note:empty { display: none; }
+.note:empty { position: absolute; margin: 0; }
 .note.bad { color: var(--danger); }
+.note + .pill { margin-top: var(--s3); }
+.link:disabled, .switch:disabled { opacity: .65; cursor: default; }
 
 /* ---------- top bar ---------- */
 
 .top { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding-block: var(--s5); }
 .mark { display: inline-block; padding-block: 6px; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
+.signed-out > .top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding-block: var(--landing-header-top-padding) var(--s2);
+  border-bottom: 1px solid var(--line);
+  background: var(--night);
+}
+.signed-out > .top .mark { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; }
+html:has(.wrap.signed-out) { scroll-padding-top: calc(44px + var(--landing-header-top-padding) + var(--s2) + 1px); }
+.landing-nav { display: flex; align-items: center; gap: var(--s4); font-size: 14px; }
+.landing-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); text-decoration: none; transition: color .18s var(--ease); }
+.landing-nav a:hover { color: var(--text); text-decoration: underline; }
 .who { display: flex; align-items: center; gap: var(--s3); min-width: 0; font-size: 14px; }
 .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.top-note { margin-top: 0; text-align: end; }
 
 /* ---------- signed out ---------- */
 
-.hero { padding-top: var(--s7); }
+.hero { display: grid; gap: var(--s6); padding-block: var(--s6) var(--s7); }
 
 h1 {
   margin: 0;
-  font-size: clamp(38px, 10vw, 60px);
+  max-width: 16ch;
+  font-size: clamp(40px, 8vw, 64px);
   line-height: 1.02;
   font-weight: 700;
   letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 
 .lede { margin: var(--s4) 0 0; max-width: 32em; font-size: 18px; line-height: 1.45; color: var(--muted); }
+.hero .btn { margin-top: var(--s5); }
+.powered-by { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s4); margin-top: var(--s4); color: var(--muted); font-size: 14px; }
+.provider-logos { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s3); margin: 0; padding: 0; list-style: none; }
+.provider-logos a { display: flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; }
+.provider-logos img { display: block; width: auto; }
 
-.steps { display: grid; gap: var(--s3); margin: var(--s7) 0 0; padding: 0; list-style: none; counter-reset: step; }
-.steps li { display: flex; gap: var(--s4); align-items: baseline; padding: var(--s4) var(--s5); border-radius: var(--r-md); background: var(--card); counter-increment: step; }
-.steps li::before { content: counter(step); flex: none; width: 1.5em; font-weight: 700; color: var(--muted); }
-.steps b { font-weight: 700; }
-.steps span { color: var(--muted); }
+.sample-preview { min-width: 0; }
+.sample-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); }
+.sample-head h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+.sample-options { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.sample-options [aria-pressed="true"] { background: var(--raised); border-color: var(--muted); }
+.sample-preview p { margin: 0; }
+.sample-preview .sample-label { color: var(--muted); font-size: 14px; }
+.sample-scenes { display: grid; isolation: isolate; margin-top: var(--s5); }
+.sample-scene { display: grid; grid-area: 1 / 1; min-width: 0; opacity: 0; visibility: hidden; pointer-events: none; }
+.sample-scene[aria-hidden="false"] { z-index: 1; opacity: 1; visibility: visible; pointer-events: auto; }
+.sample-paper {
+  width: min(100%, 480px);
+  min-height: 224px;
+  padding: var(--s5) var(--s5) var(--s7);
+  border-bottom: 3px solid var(--paper-edge);
+  border-radius: var(--r-sm);
+  background: var(--paper);
+  color: var(--night);
+  box-shadow: 0 18px 36px -20px var(--paper-shadow);
+}
+.sample-paper-head { padding-bottom: var(--s3); border-bottom: 1px solid var(--paper-edge); }
+.sample-paper-head h3 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+.sample-paper-head p { font-size: 14px; color: var(--paper-muted); }
+.sample-paper blockquote { margin: var(--s3) 0 0; font-size: 16px; }
+.sample-paper mark {
+  padding-inline: .1em;
+  border-radius: 4px;
+  background: var(--paper-edge);
+  color: var(--night);
+  white-space: nowrap;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.sample-reminder {
+  position: relative;
+  justify-self: end;
+  display: grid;
+  align-content: start;
+  gap: var(--s1);
+  width: min(100% - 12px, 392px);
+  min-height: 154px;
+  margin-top: calc(var(--s4) * -1);
+  padding: var(--s5);
+  border-radius: var(--r-md);
+  background: var(--raised);
+  box-shadow: 0 20px 40px -16px var(--paper-shadow);
+}
+.sample-reminder .sample-due { margin-top: var(--s1); }
+.sample-preview .sample-caption { margin-top: var(--s4); color: var(--muted); font-size: 14px; }
 
-.signin { margin-top: var(--s6); }
+.landing-section { margin-top: var(--s7); padding-top: var(--s5); border-top: 1px solid var(--line); scroll-margin-top: var(--s4); }
+.hero + .landing-section { margin-top: 0; }
+.landing-section h2 { margin: 0 0 var(--s4); font-size: 24px; letter-spacing: -.02em; }
+#how-it-works:focus-visible { outline: none; }
+#how-it-works:focus-visible > h2 { text-decoration: underline; text-underline-offset: .2em; }
+.steps { display: grid; gap: var(--s4) var(--s6); margin: 0; padding: 0; }
+.steps, .roadmap { list-style: none; }
+.steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s3); align-items: start; }
+.steps h3, .roadmap h3 { margin: 0; font-size: 16px; }
+.step-marker { display: flex; align-items: center; gap: var(--s2); min-height: var(--s5); color: var(--muted); font-size: 14px; }
+.step-marker span { min-width: 1ch; }
+.steps p, .roadmap p, .roadmap-intro { margin: var(--s1) 0 0; color: var(--muted); }
+.roadmap { display: grid; gap: var(--s5); max-width: 67ch; margin: var(--s5) 0 0; padding: 0; }
+.roadmap li { position: relative; display: grid; gap: var(--s1); padding-inline-start: var(--s6); }
+.roadmap li::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-start: 0;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+}
+.roadmap li:first-child::before { background: var(--muted); }
+.roadmap li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 16px;
+  inset-block-end: calc(-1 * var(--s5) - 6px);
+  inset-inline-start: 4.5px;
+  width: 1px;
+  background: var(--line);
+}
+.roadmap .roadmap-phase { margin: 0; font-size: 14px; }
+
+.signin {
+  width: min(100% - 32px, 560px);
+  max-width: none;
+  max-height: calc(100% - 32px);
+  margin: auto;
+  border: 1px solid var(--line);
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+.signin::backdrop { background: var(--night); opacity: .82; }
+html:has(.signin[open]) { overflow: hidden; }
+.signin-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
 .signin h2 { margin: 0; font-size: 20px; }
-.signin p { margin: var(--s1) 0 var(--s4); color: var(--muted); font-size: 15px; }
+.signin form > p { margin: var(--s1) 0 var(--s4); color: var(--muted); font-size: 15px; }
 .row { display: flex; gap: var(--s2); }
 .row .field { flex: 1; }
 .code { font-family: var(--mono); letter-spacing: .3em; font-size: 20px; }
 .again { display: flex; flex-wrap: wrap; gap: var(--s5); margin-top: var(--s4); }
 
-.demo-note { margin: var(--s5) 0 0; padding: var(--s4) var(--s5); border: 1px solid var(--line); border-radius: var(--r-md); font-size: 14px; color: var(--muted); }
+.demo-note { margin: var(--s5) 0 0; padding-top: var(--s4); border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 .demo-note b { color: var(--text); }
 
 /* ---------- signed in ---------- */
 
 .section { margin-top: var(--s7); }
-.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); margin-bottom: var(--s4); }
+#inView { margin-top: var(--s5); }
+.due-section { margin-top: 0; }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s4); }
 .section-head h2 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
 .section-head .meta { font-size: 14px; color: var(--muted); }
 
@@ -213,6 +337,7 @@ h1 {
 .empty h3 { margin: 0; font-size: 20px; }
 .empty p { margin: 0; color: var(--muted); }
 .empty .row { flex-wrap: wrap; }
+.empty .row .pill { min-height: 52px; }
 
 .usage { font-size: 14px; color: var(--muted); }
 .bar { height: 6px; margin-top: var(--s2); border-radius: 999px; background: var(--raised); overflow: hidden; }
@@ -230,12 +355,15 @@ h1 {
   transition: border-color .2s var(--ease), background-color .2s var(--ease);
 }
 .drop.over { border-color: var(--text); background: var(--card); }
+.drop .btn { max-width: 100%; white-space: normal; }
 .drop p { margin: 0; font-size: 14px; color: var(--muted); }
-.forward { margin: var(--s3) 0 0; font-size: 14px; color: var(--muted); }
+.forward { margin: var(--s3) 0 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 .forward b { color: var(--text); font-weight: 400; user-select: all; overflow-wrap: anywhere; }
 
 .docs { display: grid; gap: var(--s2); margin: var(--s4) 0 0; padding: 0; list-style: none; }
-.doc { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--card); }
+.docs:empty { margin-top: 0; }
+.doc { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s4); padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--card); }
+.doc > .note { grid-column: 1 / -1; }
 .doc-name { min-width: 0; }
 .doc-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .doc-name span { font-size: 14px; color: var(--muted); }
@@ -254,7 +382,7 @@ h1 {
   border: 0;
   border-radius: 999px;
   background: var(--raised);
-  transition: background-color .2s var(--ease);
+  transition: background-color .2s var(--ease), opacity .18s var(--ease);
 }
 .switch::before { content: ""; position: absolute; inset: -6px -4px; }
 .switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--muted); transition: transform .25s var(--ease), background-color .2s var(--ease); }
@@ -265,11 +393,12 @@ h1 {
 .pill.danger { color: var(--danger); }
 .pill.danger:hover { border-color: var(--danger); }
 
-.ask { display: flex; align-items: flex-end; gap: var(--s2); padding: var(--s2) var(--s2) var(--s2) var(--s5); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); }
+.ask { display: flex; align-items: flex-end; gap: var(--s2); padding: var(--s2) var(--s2) var(--s2) var(--s5); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); transition: border-color .18s var(--ease); }
 .ask:focus-within { border-color: var(--muted); }
 .ask textarea { flex: 1; min-width: 0; align-self: center; padding: var(--s3) 0; border: 0; background: transparent; font-size: 18px; line-height: 1.35; resize: none; overflow: hidden; field-sizing: content; min-height: calc(1.35em + 24px); }
 .ask textarea::placeholder { color: var(--muted); opacity: 1; }
 .ask textarea:focus-visible { outline: none; }
+.ask textarea:disabled::placeholder { color: transparent; }
 
 .answer { margin-top: var(--s4); }
 .answer .from { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s1) var(--s4); font-size: 14px; color: var(--muted); }
@@ -286,21 +415,45 @@ h1 {
 .quote p { margin: 0; }
 .quote p + p { margin-top: var(--s2); }
 .quote .lead { font-weight: 700; }
+.item, .answer, .note, .toggle { overflow-wrap: anywhere; }
 
 .foot { padding-block: var(--s8) var(--s7); font-size: 14px; color: var(--muted); }
 .foot p { margin: 0; max-width: 56ch; }
 .foot p + p { margin-top: var(--s2); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .rise { animation: rise .5s var(--ease) both; }
-  .rise mark { animation: sweep .7s var(--ease) .3s both; }
-  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-  @keyframes sweep { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
+  html { scroll-behavior: smooth; }
+  .sample-scene { transition: opacity .34s ease-in-out, visibility .34s linear, translate .34s var(--ease); translate: 0 7px; }
+  .sample-scene[aria-hidden="false"] { translate: 0 0; }
+  .signin[open] { animation: signin-appear .24s var(--ease) both; }
+  .signin[open]::backdrop { animation: backdrop-appear .24s ease-out; }
+  .signin.closing::backdrop { animation: none; opacity: 0; transition: opacity .14s ease-out; }
+  @keyframes signin-appear { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0; } }
+  @keyframes backdrop-appear { from { opacity: 0; } to { opacity: .82; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .pill, .link, .field, .landing-nav a, .ask, .drop, .bar i, .switch, .switch::after { transition: none; }
+  .btn:active, .pill:active, .link:active { transform: none; }
 }
 
 @media (min-width: 640px) {
   .facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .card { padding: var(--s6); }
+  .roadmap li { grid-template-columns: 64px minmax(0, 1fr); gap: var(--s3); }
+  .sample-scenes { margin-top: var(--s6); padding-inline: var(--s2); }
+  .sample-paper { transform: perspective(950px) rotateX(5deg) rotateY(-7deg) rotateZ(-3deg); }
+  .sample-reminder { transform: perspective(950px) rotateX(2deg) rotateY(5deg) rotateZ(1.5deg); }
+}
+
+@media (min-width: 1000px) {
+  .wrap.signed-in, .wrap.signed-out { width: min(100% - 64px, 1184px); }
+  .hero { grid-template-columns: minmax(0, .94fr) minmax(0, 1fr); gap: var(--s7); align-items: center; padding-block: var(--s7) var(--s8); }
+  .hero h1 { font-size: clamp(40px, 5vw, 64px); }
+  .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #inView { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s7); }
+  .tools > .section:first-child { margin-top: 0; }
+  .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 480px) {
@@ -309,6 +462,8 @@ h1 {
   .row .btn { width: 100%; }
   .item { grid-template-columns: 52px minmax(0, 1fr); gap: var(--s3); }
   .date b { font-size: 20px; }
+  .sample-paper { min-height: 246px; }
+  .sample-reminder { min-height: 174px; }
 }
 </style>
 </head>
@@ -317,39 +472,153 @@ h1 {
 <div class="wrap">
   <header class="top">
     <a class="mark" href="/">roost</a>
+    <nav class="landing-nav" id="landingNav" aria-label="Main" hidden>
+      <a href="#how-it-works">How it works</a>
+      <button class="pill" id="openSignin" type="button" aria-haspopup="dialog" aria-controls="signin">Sign in</button>
+    </nav>
     <div class="who" id="who" hidden>
       <span id="whoEmail"></span>
       <button class="pill" id="signOut" type="button">Sign out</button>
     </div>
   </header>
+  <p class="note top-note" id="signoutNote" role="status"></p>
+
+  <main id="startView">
+    <h1 class="sr-only">roost</h1>
+    <p class="note" id="startNote" role="status">Loading roost…</p>
+    <button class="pill" id="startRetry" type="button" hidden>Try again</button>
+    <noscript><p>Turn on JavaScript to use roost.</p></noscript>
+  </main>
 
   <!-- ===================== signed out ===================== -->
   <main id="outView" hidden>
     <section class="hero">
-      <h1>Never miss what your documents say is due.</h1>
-      <p class="lede">Add your bills, bookings and letters. roost finds every deadline written in them and emails you before each one.</p>
+      <div>
+        <h1>Find the deadlines hiding in your paperwork.</h1>
+        <p class="lede">Give roost a bill, lease or booking. It shows what’s due, quotes the line it found, and emails you when the deadline is close.</p>
+        <button class="btn" id="tryRoost" type="button" aria-haspopup="dialog" aria-controls="signin">Try roost</button>
+        <p class="note" id="landingNote" role="status"></p>
+        <div class="powered-by">
+          <span id="poweredByLabel">Powered by</span>
+          <ul class="provider-logos" role="list" aria-labelledby="poweredByLabel">
+            <li><a href="https://fly.io/"><img alt="Fly.io" width="67" height="20" src="data:image/svg+xml;base64,PHN2ZyBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGZpbGwtcnVsZT0iZXZlbm9kZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLW1pdGVybGltaXQ9IjIiIHZpZXdCb3g9IjAgMCAzMDAgODkiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGcgZmlsbD0iI2ZmZiI+PHBhdGggZD0iTTY2LjUyMiAxMS43NDJoMTAuOTU0YzkuNzQzIDAgMTcuNjUzIDcuOTEgMTcuNjUzIDE3LjY1M3YzOC41MTdjMCA5Ljc0My03LjkxIDE3LjY1My0xNy42NTMgMTcuNjUzaC0uODYzYy01LjAxNS0uNzg0LTcuMTktMi4yODgtOC44Ny0zLjU1OUw1My44MTYgNzAuNTU1YTEuOTY4IDEuOTY4IDAgMDAtMi40NjYgMGwtNC41MjQgMy43MjEtMTIuNzQzLTEwLjQ3OGExLjk2IDEuOTYgMCAwMC0yLjQ2NCAwTDEzLjkxNSA3OS4zNzFjLTMuNTYyIDIuODk4LTUuOTE5IDIuMzYzLTcuNDQ3IDIuMTk1QzIuNTIgNzguMzI2IDAgNzMuNDExIDAgNjcuOTEyVjI5LjM5NWMwLTkuNzQzIDcuOTEtMTcuNjUzIDE3LjY1NC0xNy42NTNoMTAuOTNsLS4wMi4wNDQtLjM2OCAxLjA3NC0uMTE1LjM2OC0uNDk2IDIuMjAxLS4wNjguMzg1LS4yMTggMi4yMDQtLjAyOS42MDUtLjAwNS4yMTIuMDIxIDEuMDEuMDUuNTkzLjEyMy45MjYuMTU2LjgzNS4xODYuNzY4LjI0MS44MzIuNjI1IDEuNzYxLjIwNy41MjggMS4wODkgMi4zMDEuMzg0LjcwNyAxLjI2IDIuMTYyLjQ4Mi43OCAxLjc1OCAyLjU4OC4yNTMuMzQzIDIuMjg4IDIuOTc3LjczOS45MTYgMi42MTEgMy4wNTMuNTM3LjU4OCAyLjE1MyAyLjMxNi44NTIuODgzIDEuNDA5IDEuNC0uMjgyLjIzNi0uMTc3LjE1OWMtLjQ3OC40NDYtLjkzMi45Mi0xLjM1NyAxLjQxOC0uMjA1LjI0MS0uNC40OS0uNTg0Ljc0NmE5Ljc4IDkuNzggMCAwMC0uNzU1IDEuMjMzIDcuMzM2IDcuMzM2IDAgMDAtLjMwMi42ODUgNi4zNSA2LjM1IDAgMDAtLjQwOSAxLjg2bC0uMDA4LjU1MWMuMDIuNzc2LjE3OCAxLjU0Mi40NjcgMi4yNjMuMjkyLjczLjcxOSAxLjM5OSAxLjI1OCAxLjk3My4zOTIuNDE3LjgzOC43ODEgMS4zMjcgMS4wOGE2Ljc2IDYuNzYgMCAwMDEuMzIxLjYyNCA3LjQwMSA3LjQwMSAwIDAwMy4xMTkuMzU1aC4wMDVhNy4wNCA3LjA0IDAgMDAyLjU3My0uNzY0Yy4zNDUtLjE4My42NzQtLjM5NS45ODItLjYzNmE2LjI4OCA2LjI4OCAwIDAwMS45ODEtMi42MzVjLjMyNS0uODEuNDg0LTEuNjc1LjQ3LTIuNTQ2bC0uMDI2LS40NTZhNi40MyA2LjQzIDAgMDAtLjQyNi0xLjc1MyA3LjM0OCA3LjM0OCAwIDAwLS4zMy0uNzE2IDkuODIgOS44MiAwIDAwLS43NzctMS4yMjkgMTIuMzEgMTIuMzEgMCAwMC0uNDEtLjUyNSAxNi44MjMgMTYuODIzIDAgMDAtMS41MTUtMS41ODdsLS4zODItLjMyNS42NDYtLjYzNyAyLjc3NC0yLjg5Ny45NTktMS4wNTMgMS40OTEtMS42NzguOTctMS4xMzQgMS4zODMtMS42ODUuOTM3LTEuMTc3IDEuMzc1LTEuODM5LjY5NC0uOTUxLjk4NS0xLjQ3My44Mi0xLjI1NCAxLjU0Ni0yLjY5Mi44ODQtMS43NjYuMDI1LS4wNTQuNjc3LTEuNjM4YS41Ni41NiAwIDAwLjAyMy0uMDY1bC43MjktMi4yNzQuMDc2LS4zMzEuMzE3LTEuODEuMDYxLS40OS4wMTktLjMuMDIyLTEuMTMzLS4wMDYtLjIxMS0uMDU4LTEuMDE1LS4wNzItLjc4OC0uMzU5LTIuMjcyYy0uMDA2LS4wMy0uMDEyLS4wNi0uMDIxLS4wOWwtLjQ2MS0xLjY4LS4xNTktLjQ2N3ptNS4yMDcgNDguMDMyYTQuMjYyIDQuMjYyIDAgMDAtNC4xODMgNC4xODNjLjAzMyAyLjI4MSAxLjkwMSA0LjE0OCA0LjE4MyA0LjE4MSAyLjI4MS0uMDMzIDQuMTQ5LTEuOSA0LjE4NC00LjE4MWE0LjI2MyA0LjI2MyAwIDAwLTQuMTg0LTQuMTgzeiIgZmlsbC1vcGFjaXR5PSIuMzUiLz48cGF0aCBkPSJNNjMuNDk0IDg1LjU2NWgtMjEuNTFjLTEuMTAyIDAtMS4yNTYtMS4wNDQtLjU0Ny0xLjYzOCAxMC40OTktOC43OTUgMTAuNDc0LTguODI0IDEwLjQ3NC04LjgyNGExLjE1OCAxLjE1OCAwIDAxMS40ODQtLjAwM3M5Ljg2NyA4LjE3NCAxMC42NDYgOC44MjdjLjcwOS41OTQuNTU2IDEuNjM4LS41NDcgMS42Mzh6bS0xNS44NjktMzUuMDhsLjExMi4wMzJjLjAzNS4wMTguMDY2LjA0My4wOTguMDY1bC4wOTMuMDgyYy4yMjkuMjExLjQ1Mi40MzMuNjY2LjY2LjE1MS4xNjEuMjk4LjMyNy40MzkuNDk4LjE4LjIxNy4zNDguNDQ0LjUwMS42OC4wNjYuMTA0LjEyNy4yMS4xODUuMzIuMDUuMDk1LjA5NS4xOTMuMTM0LjI5My4wNy4xNzQuMTIyLjM1Ny4xMzguNTQzbC0uMDAzLjM1YTEuOTk3IDEuOTk3IDAgMDEtLjk0NyAxLjU1NmMtLjM1LjIxMi0uNzQ0LjM0Mi0xLjE1MS4zNzlsLS40MzMuMDEzLS4zNjUtLjAzMmEyLjc5NSAyLjc5NSAwIDAxLS41MDEtLjEyMiAyLjQxOSAyLjQxOSAwIDAxLS40NzUtLjIyMmwtLjI4NS0uMjA5YTEuOTUyIDEuOTUyIDAgMDEtLjY0OS0xLjExMiAyLjc0MSAyLjc0MSAwIDAxLS4wMzQtLjIyMWwtLjAxLS4zMzNhMS42MyAxLjYzIDAgMDEuMDM5LS4yNjljLjA1LS4xOTUuMTIyLS4zODQuMjEyLS41NjMuMTE3LS4yMjUuMjUtLjQ0Mi4zOTktLjY0OC4yNDctLjMzMy41MTQtLjY1MS44LS45NTEuMTg1LS4xOTUuMzczLS4zODQuNTctLjU2NWwuMTQxLS4xMjdjLjA5Ny0uMDY1LjA5OC0uMDY1LjIwOS0uMDk3em0tLjcxNy00Ni41MjJsLjA0NS0uMDA0VjQyLjk3bC0uMDk3LS4xOGExMDkuMzkzIDEwOS4zOTMgMCAwMS0zLjU4NC03LjI2MiA3Ny45MDYgNzcuOTA2IDAgMDEtMi40MzItNi4wODkgNDggNDggMCAwMS0xLjQ2NS01LjAxM2MtLjMwOS0xLjM0OC0uNTQ1LTIuNzE1LS42NDItNC4wOTZhMTkuNzQgMTkuNzQgMCAwMS0uMDM0LTEuNzcxYy4wMDktLjUxNC4wMy0xLjAyNy4wNjMtMS41NDEuMDUxLS44MDcuMTMzLTEuNjEzLjI1MS0yLjQxMi4wOTQtLjYyOS4yMS0xLjI1Ni4zNTMtMS44NzYuMTE0LS40OTIuMjQ2LS45ODEuMzk3LTEuNDYyLjIxOC0uNjk1LjQ3OC0xLjM3NC43ODItMi4wMzcuMTExLS4yMzkuMjMtLjQ3Ni4zNTYtLjcwOS43NTMtMS4zOTUgMS43NzUtMi42OCAzLjExMy0zLjU0YTYuNTA5IDYuNTA5IDAgMDEyLjg5NC0xLjAxOXptNS4wNTkuMDk4bDIuNjI0Ljc0OWExNi4wMSAxNi4wMSAwIDAxMy40NjEgMS43NjMgMTMuODggMTMuODggMCAwMTMuNzIyIDMuNzEyIDE0LjA4NSAxNC4wODUgMCAwMTEuNDQxIDIuNzc5IDE2LjI3MiAxNi4yNzIgMCAwMTEuMDAzIDQuNDk5Yy4wMzUuNDAzLjA1NS44MDcuMDYzIDEuMjEyLjAwOS4zNzUuMDA3Ljc1Mi0uMDIzIDEuMTI3YTEyLjc2IDEyLjc2IDAgMDEtLjQ3MiAyLjQ4IDE5LjQ5MSAxOS40OTEgMCAwMS0uNjggMS45NTEgMjcuOTgzIDI3Ljk4MyAwIDAxLTEuMDggMi4zMzJjLS44NzUgMS42OS0xLjg4MSAzLjMwNi0yLjk1OSA0Ljg2OWE3NS45NzUgNzUuOTc1IDAgMDEtNC4yNjcgNS41NjggMTA1LjgwNSAxMDUuODA1IDAgMDEtNS4xMTkgNS42NzQgMTA4LjEyMSAxMDguMTIxIDAgMDAzLjM2OS02Ljg5NCA4NS4zOCA4NS4zOCAwIDAwMS42MzgtMy45NDcgNjEuNjI5IDYxLjYyOSAwIDAwMS41MjYtNC40MzkgNDMuNzkgNDMuNzkgMCAwMC44NzgtMy40MDRjLjIwOS0uOTg0LjM3NC0xLjk3OC40NzYtMi45NzguMDg1LS44MzQuMTE3LTEuNjczLjA5Ni0yLjUwOWEzNS43NjUgMzUuNzY1IDAgMDAtLjA1Ny0xLjUzNmMtLjEyMy0yLjA1Ny0uNDM2LTQuMTA4LTEuMDM2LTYuMDgxYTE3LjY1NyAxNy42NTcgMCAwMC0uODI3LTIuMTkzYy0uNzY4LTEuNjczLTEuODQtMy4yMzctMy4yOTEtNC4zNzh6TTIwNy42NDYgNzQuNDk4bC0xMi40NTctMjYuNjY2Yy0xLjA0LTIuMjIyLTEuNjYtMy4wMzQtMi43MDEtMy45NzZsLTEuMDEyLS45MTNjLS44MDgtLjc4My0xLjMzOC0xLjUwOC0xLjMzOC0yLjM2OSAwLTEuMjMzLjk3Ni0yLjI3MSAyLjc1NS0yLjI3MWgxMC44MTVjMS42OTcgMCAyLjc1NS44ODMgMi43NTUgMi4yMDEgMCAuNzM2LS4zMzggMS4yODgtLjc2NiAxLjgyOS0uNTA3LjY0My0xLjE2OCAxLjI2OS0xLjE2OCAyLjQxMiAwIC43MTYuMjA5IDEuNDMuNjExIDIuMzQybDcuNDM0IDE3LjQwOCA2LjY2OC0xNi45N2MuNDEtMS4xMjkuNjktMi4xMjMuNjktMi45MTkgMC0xLjIzOS0uNjczLTEuNzQ0LTEuMTkyLTIuMjk4LS40NTItLjQ4MS0uODEzLS45ODktLjgxMy0xLjgwNCAwLTEuMzMxIDEuMDgzLTIuMjAxIDIuNTQxLTIuMjAxaDYuNjZjMS44NjcgMCAyLjc1NS45NjYgMi43NTUgMi4yMDEgMCAuNzktLjQ1NSAxLjUyMy0xLjM1MSAyLjMxM2wtLjk0Mi43NzRjLTEuMzEyIDEuMDcyLTEuOTE5IDIuNjIyLTIuNjA4IDQuMjI2bC0xMC4wOTkgMjQuMzI5Yy0xLjE5MyAyLjg0NC0yLjk3IDYuNzkzLTUuNjgzIDEwLjAzMy0yLjc1NyAzLjI5LTYuNDc0IDUuODQ5LTExLjUwOCA1Ljg0OS00LjIxNSAwLTYuNzY3LTIuMDEzLTYuNzY3LTQuOTEzIDAtMi42NTcgMS45NjUtNC43NzQgNC41NDctNC43NzQgMS40MTQgMCAyLjE0OS42NjggMi44OTUgMS4zNTUuNjE3LjU2NiAxLjI0MyAxLjE0OCAyLjQ3NyAxLjE0OCAxLjE0NCAwIDIuMjEtLjQ4NCAzLjE3Ny0xLjI2NiAxLjQ3Ni0xLjE5NCAyLjcxMi0zLjA3MyAzLjYyNS01LjA4em03My4xOTgtLjA5NWM1LjYwNyAwIDEwLjIwMS0xLjkyMSAxMy43ODQtNS43NTVDMjk4LjIwOSA2NC44MiAzMDAgNjAuMjEyIDMwMCA1NC44MjRjMC01LjI1OS0xLjcwMi05LjU4LTUuMDkzLTEyLjk2Ni0zLjM5MS0zLjM4NS03Ljc5LTUuMDg1LTEzLjIwNC01LjA4NS01LjcwMSAwLTEwLjM2MyAxLjg1MS0xMy45OTQgNS41MzktMy42MzIgMy42OTEtNS40NDkgOC4xNjItNS40NDkgMTMuNDE1IDAgNS4yMDUgMS43MzQgOS42MTggNS4xOTUgMTMuMjM3IDMuNDY0IDMuNjIyIDcuOTI1IDUuNDM5IDEzLjM4OSA1LjQzOXptLTQ3LjQxMy0uNDE3YzMuMjQyIDAgNS41NDctMi4xODMgNS41NDctNS4zMyAwLTMuMDczLTIuMzgxLTUuMjYtNS41NDctNS4yNi0zLjMxOCAwLTUuNjkyIDIuMTkxLTUuNjkyIDUuMjYgMCAzLjE0NCAyLjM3NiA1LjMzIDUuNjkyIDUuMzN6bTExLjU0NC00Ljk4OGwuNzktLjgzNGMuOTM4LS45MTIgMS4yNC0xLjgzMyAxLjI0LTQuMzczVjQ4Ljc3NmMwLTIuMTk2LS4yOTgtMy4xNzYtMS4yMy00LjAxNWwtLjkyOC0uODMyYy0uOTEtLjgwMy0xLjIwOS0xLjMwMi0xLjIwOS0yLjEwNCAwLTEuMTQuODg0LTIuMDc1IDIuMzA2LTIuMzk5bDYuMzAzLTEuNTNjLjYwMy0uMTQ2IDEuMjgzLS4yODggMS44MS0uMjg4LjcyNSAwIDEuMzE5LjIzOCAxLjczNS42NTIuNDE3LjQxNS42NjIgMS4wMTEuNjYyIDEuNzU4djIzLjc3M2MwIDIuMzk3LjI5MSAzLjUxMiAxLjI5MiA0LjM1NGEuNDc4LjQ3OCAwIDAxLjA0NS4wNDVsLjcwNS44MjFjLjg4NS44NjEgMS4yNTIgMS40MzIgMS4yNTIgMi4yMTcgMCAxLjQwMS0xLjA1NiAyLjIwMi0yLjc1NCAyLjIwMmgtMTAuNjcyYy0xLjYxOCAwLTIuNjg0LS43OTYtMi42ODQtMi4yMDIgMC0uNzg5LjM2OC0xLjM2NSAxLjMzNy0yLjIzem0tNzEuMzM0LjAwMWwuNzg5LS44MzVjLjkzOS0uOTEyIDEuMjQxLTEuODMzIDEuMjQxLTQuMzczdi0zMS4zNWMwLTIuMTI2LS4yMjUtMy4xNy0xLjIyLTQuMDA4bC0uOTUzLS45MjJjLS44MjEtLjc5OC0xLjEyMS0xLjI5My0xLjEyMS0yLjA5MSAwLTEuMTQyLjg4OC0yLjA3MyAyLjIzMi0yLjM5OWw2LjIzMS0xLjUyOWMuNjA0LS4xNDYgMS4yODMtLjI4OSAxLjgxMS0uMjg5LjcyIDAgMS4zMjkuMjE3IDEuNzY0LjYyOC40MzYuNDEzLjcwNCAxLjAyNi43MDQgMS44NTJ2NDAuMTA4YzAgMi40MDMuMjk5IDMuNDU0IDEuMzA0IDQuMzYzbC44MDQuODUxYy44OTEuODY3IDEuMTg4IDEuNDM0IDEuMTg4IDIuMjIzIDAgLjU4Mi0uMTc4IDEuMDUxLS40OTQgMS40MDktLjQ0Ni41MDQtMS4xOTMuNzkzLTIuMTkuNzkzSDE3NS4wNmMtLjk5NiAwLTEuNzQ0LS4yODktMi4xOTEtLjc5My0uMzE1LS4zNTgtLjQ5Mi0uODI3LS40OTItMS40MDkgMC0uNzkuMjkzLTEuMzYyIDEuMjY0LTIuMjI5em0tMjkuMDU4LTE2LjE0NXYxMC43OThjMCAxLjYyNy4zMjIgMy4xMjkgMS42NjIgNC4zNjZsLjg2Ny44NDFjLjk3MS45NDIgMS4yNjYgMS41MDYgMS4yNjYgMi4zNjkgMCAxLjMxOS0xLjA1NyAyLjIwMi0yLjc1NSAyLjIwMmgtMTIuMDMyYy0xLjY5OCAwLTIuNzU1LS44ODMtMi43NTUtMi4yMDIgMC0xLjAyNC4zMDEtMS41MDkgMS4yNzEtMi4zNzRsLjg2NC0uODM5YzEuMDA1LS45MSAxLjY2MS0yLjE1MSAxLjY2MS00LjM2M1YzNC44MDVjMC0xLjc1OC0uMzg5LTMuMTk2LTEuNjYyLTQuMzY3bC0uODY4LS44NDFjLS44OTItLjg2Ni0xLjI2Ni0xLjQzNS0xLjI2Ni0yLjMgMC0xLjM5OCAxLjA2MS0yLjI3MSAyLjc1NS0yLjI3MWgzMi4yM2MxLjIzMSAwIDIuMzE0LjI3NCAzLjAwNS45NTIuNDgxLjQ3Mi43ODggMS4xMzcuODIzIDIuMDZsLjUwMiA3LjQ0Yy4wNS45My0uMjI1IDEuNzA2LS43NjEgMi4xODQtLjM3LjMyOS0uODY3LjUyNi0xLjQ5My41MjYtLjc4OSAwLTEuMzk0LS4yOTgtMS45MzQtLjgxMi0uNDg1LS40NjItLjkxNy0xLjExMS0xLjQwNS0xLjg3NS0xLjE3Ny0xLjg4MS0xLjcyNS0yLjU1OC0yLjk4LTMuNDM4LTEuNzQ2LTEuMjg4LTQuNDA3LTEuNzMxLTkuNDM3LTEuNzMxLTIuOTAzIDAtNC43MzUuMTI3LTUuODg5LjQyNC0uNzQ2LjE5My0xLjE3Ny40NDMtMS40MDcuODEtLjIzNy4zNzYtLjI2Mi44NTEtLjI2MiAxLjQzMXYxNC42Mmg3LjU1OGMxLjgwOCAwIDMuMDgtLjMyNyA0LjU1NC0yLjM0MWwuMDA4LS4wMTJjLjU5MS0uNzUyIDEuMDE5LTEuMzA2IDEuNDI2LTEuNjczLjQ3My0uNDI5LjkyOS0uNjMyIDEuNTMyLS42MzJhMi4yMTIgMi4yMTIgMCAwMTIuMTgyIDIuMjAzdjEwLjA3OWMwIDEuMzUtMS4wNTIgMi4yNzEtMi4xODIgMi4yNzEtLjU2MiAwLTEuMDE4LS4yLTEuNDkzLS42Mi0uNDA5LS4zNTktLjgzOC0uODk4LTEuMzk0LTEuNjE3LTEuNjEzLTIuMDg4LTIuNzUyLTIuNDIxLTQuNjMzLTIuNDIxem0xMjcuNy0uMjU1YzAtMy42MTYuNzg4LTYuMjE1IDIuNDItNy43NzggMS42MTMtMS41NDMgMy4zNDYtMi4zMjQgNS4yMDktMi4zMjQgMi41NjMgMCA0Ljg3MyAxLjQzNSA2Ljk1NiA0LjI1NSAyLjEyOCAyLjg4NCAzLjE4MSA2Ljc4MSAzLjE4MSAxMS42ODYgMCAzLjYyLS43OSA2LjI0My0yLjQyNSA3Ljg1MS0xLjYxMSAxLjU4Ni0zLjM0MyAyLjM5LTUuMjA1IDIuMzktMi41NjMgMC00Ljg3MS0xLjQ0Ni02Ljk1NS00LjI4OC0yLjEyOS0yLjkwOC0zLjE4MS02Ljg0MS0zLjE4MS0xMS43OTJ6bS0yMS4wOS0xOS41NTVjMy4yNDkgMCA1LjU0Ny0xLjgyOSA1LjU0Ny00Ljk4MyAwLTMuMDc5LTIuMjk2LTQuOTEyLTUuNTQ3LTQuOTEyLTMuMzI3IDAtNS42MjEgMS44MzQtNS42MjEgNC45MTJzMi4yOTUgNC45ODMgNS42MjEgNC45ODN6Ii8+PC9nPjwvc3ZnPg=="></a></li>
+            <li><a href="https://www.box.com/"><img alt="Box" width="33" height="18" src="data:image/webp;base64,UklGRogNAABXRUJQVlA4THwNAAAv3cAdECL88/+/Vxor//GeF7v//y8cvp/35/N1hp927tsEC7HXdwrLoMdCLIsVe0OyNmSJ3a+FJcs9qbaj0WmX5EpIxU1siOXYRieDvTGsSOy9l2225FzrxZwUZWGsS6Bt2zb5/9+a6iYBkm3Tdt4+537btm3btm3btm0/fSt2Xmzb+PH7se0JYGYGKciFA/AKfsMPuAujYAaYw6FAQACcgV/w3y08g0rgDX8ACxTABwnbA1PAH+6AaPgkVuEPNGM4nAGqcE2sw2uwDWdAE/xVEJhEKHwBl0UVboB4+AK+KMFbMAhfwD8l+AyW4QtRA6v/8t9vc8BYQB3CoASqIROcswEqZBgA5yHQqwrhkAaFUA4VUAo5EA9+f74BQll2CgniD4E+uEIEpEPRa3c6QtZ+8JoEisDngrW4AjACGjADIgLflkM9yJkErKADCdAAbXvAAyTnmwAIhMFiBYzDwaPwBr77xa3j6XY7HTZDC4SARrwdXOBq8YrqcAjunYnzi1vHCx/hCZyGhdd2F2SRgT88kjAduAhuY40BbaDAC7+IBBtA6w1dySANwdXh0gFHKD2wDvuhDmxamIUAJNbAyL0DjlAGYQ02XkoBNpJJ8FCsxu42ZS7clrDhDgTN1wHc4ATDSV7RmQHHHrzsQhgD7H+GHrgOP0WjH57Pg6hsNeCCLWJ9OWiaAaaZYjWqPV0uxAKjm2h3YmECrBOMAJ5bVeC9aPem3wGl+Qrg/lBB5oGACSALR8X6nI+IQBCS4JRXzIR3MF0cgtAGHOADu31ipJMJtQXWYFBUA8Oq6WsBs6LohXySouZw2Cvm5kA/KOuZPxvmu4mxzvLvW1iYAMeVpB8Eals4zKMizShAfXs3MRtuTYnXEP1+rBidB9vBfFYYlY+qCdxM0dU1Q5Q7qMHXE5FifBzMvE0Gxj8HxPTbfSa4Axl4QCCHo/WA3RZRz1ETR+yY/jSZJAtiZogNvTAHCm5y4QqF/0uM0AEqcE4ICwlsmnOpnGBCnQyx55ziUMdhlUIiFmu4CpuEEvZUKCS/0jYlEOnrFbs+2/wrwMyQ6qeQJNAlK4duP0WgYwVDvDB0V2EALDli37WnQwLmyjtJ5MlVIheAjHyhPPpyhUMCC1pYArF6Yuuc0/OZx/cj8R/cQPM0SkiXcAVEPD/OtJDW0rGXpDZnrrYkQCEHTpPUWC6kiwZUUCT42sIwZkKfX+xeeJ35LqyQyNGKBNmbhLRDMZvjePO7Pczza5KIz93N/zhO9AbiHnbzeTQJnH2b+cY3JAK7hivFw5iQPpzChmQ0ulYHEjeDQ8zIpxD5oC+cgJcBDfIMTNw8zRF67xbYtxLyFoPLsuuD1qyADth21KdBYLkF89PLJM4jjEUhuWOQxIHeBCMe1rwTM7wah317QsoPsCHKIZNNuczcFs4Ltf8ZkCF048znjmQx4VCvR+l5ZJ4HtznkQ588CsmAKIVXzwjpJhBlA8607NWC1RM+/TLTofJfQcAJC4TYs/PYT9VY+dfg3Oc/+4gk9TpzybckAvdnWyrNFNKjFVmf7/yyBKad+vaHUUQSFcNrMoiSBtdlYuD+16kAjfycxvz4MxKBvXUtPK4ppAdOs76vusYzPULF7Tw0MnDjZ0Ka/0lT1jgcqi7TeEYzc8wWEudHjDWMFi2F1N9/obZAlX+w3rQ6ETQPgZFHAo93FbHWCeBYRiKjQJ6ZITmfQh52dXd8mIemSjTrCm6IZt0L98eSEN+7zto3HnYoBGqYuRz6HQopLHXTNUNIR/2DdfmuzGQDwXOGKa/XYAPPtXQoIn9i5nPvkMjqbGZetkVIz4Av68obVs5GTo81owy02MhcWKQQKGZmBsOjJE4TjJWb7hRSz51kXc7f49nQFyJMOLqDDf3oJkWXq8zMtSIoJH9X9DyhfbMF69pUl02ttiSgr9+/2NjEowRx74Y6Do0BCimc56GZ/Dbrul/K5qY90eZAOyLM4f35agLk5OeOxMxp80ioo46wrgAUssmt1uraV5kNLupEENkjFIN6I2OCH4cMtMGRXKNmVdLkG8JGJ25Rg5/vuuH2Q00BcvxzR9IVPM1mb4zUAzu2mYUHH6rJI3euUEevGZ89Zm1vrDOMz2qJe5UNT4Gnaqvj3fA2oBvx3nXW5lxi0xNTdeyLNs0FA1mtQ1t3PG2fAb7GrO/+DeMSzuv4Exu/OU7p4cgweGSsvpXlBozIMo6/d+j6FZuXPUrJ2RUWf+/TtTqbDRjM5icOpduZZp5r6N9KcsVC0RhNsFbKBnS7boN1ZXRAnW8eQ7baAgs8YLWWjP1swjOQtUHyero9bMOqPqVryRa4c28N/u5ZRsBJ4LEB9yfzjLfDy1FKf02wwn/IoHuSy0bA1iw7fE32MMYOlSOVmhVZyjrop/qqBpsx0RXYYb9DdSbRDtH3lG5a4+jDRF+MZ0OA/NyR7DjET5WTYgfgK1N6R+H4GKI//oPKrwQ0W5x2qIaetMPVdCXYmWBtfwZR2U9UPqWlyXb4QagjSu3Q45nS+WqWSp8J9cRtRDlKN4vs8IAsbq4dEmsrAZWtDhgn5N49LkATqdQo1w5jyJxddtjsVYIuK0UvicbLc2kWKUWBpg3K25FJJTu8L8p9rIz26ZCdP5F0UvLessGho3T/m2Be1nklz78sgD0wRe/2bRRQ5qjIQRsMyqfrXWBeQW+lfqVhtZ0jmvP+M5+gfTelmi3MqyP0eWvMq+VVSqocxraJoj3qCEHTQqWIGOPSntcgJ5JNO75elP9a7i75gVeflLVVC8H5s5JMNW56vo5nb5uWmKpWh92D91Ax8d8lSvylWuZGw5qsF60dDUMAnaIcN93dy3BVjMzrM1apl09JrhhW/ws93z0269MtakkfuUkbKIZGVVXKXq5WmGJUyXnRvMSohL6iPis51PH+AVOkS1sVXqkms4pM2hWnK7aVSa9mqHkXc+jTB4TS8ZNIpxKVXg/V8qcYVCNJtLe7ak7TdFFvNCDU7EwhvTcmSJL38a+Awt031GRGsTG5PUW//1GCKWlLhbASM/M5YAhpzu747SSSOkiBv/aryRxQM6Tk734D5OHXISEzZv4YIEityMzlMOCQ5P3HFfC050mkyzSFHssJZPVGI+IfecXIL36fbIILx9mgEPZFmJkhJV9IgVrCzNffI5FZJdYYyh0CWZRiwDroyxNCxyGQLy410Qe8j4JCmFPMzNffE9LPHnPoH/JJ8o79ZmDtcSMKaXQkWddP1wJC2e4ehTw8GK3r8USPUC44zlzwupBuiWG3CRscCkn9izUe7aGQyw/StGT9AheE9PbsF+IoJPBk9nwd1Y7sE9LCFOaSWUL68AcOE0TakcicadbS3iERzztVE8jmrxrTT0idK1xSj0Rky9ZsummPagtpoCMzBnvySJwNCWHxya9I5Nt4S3whh0Sk3/aRM0mqrVryTIgX1WWe3YFGApNHV3YNKFxBwZ6LjtC+E828O0dIf67LVtecIQm+aC15mJ9GJOLJlLcTFDB0bnr1Do4Qp4I9M3PDII2IZ9TBmHVTrYU8SBsJXZF+IY6NYV6VLqRJn7JlV+iOl0Jg/YIlvvoBlUjg/uE7v9SofDe+aOaE4TcuNATqcp+Q5/UZGyr+WyoROTBnDMQVt70K3DOLStIKWnX9vy4ZQh58kXldPSHt9yorTmhJIvsKLDHoJ5GFzhsaWfbPZuOeH3U73xGdfUvY7eOadCLiz7jf6NTNm298M+OAX3SeiGdXeFiAxPM7hFW47RwSAXK8JW4+VIepmypzmKWROkx9ZwDz4gghvXaX1UfGkgQHWxu7opvduoA6W9wda7edLzMnRgpp67eZsnE+haytb4mzXvPZK30vW14cZa/vOjNPGCikqUeYtBz6HQp5/ZAlLr/is9O9UrYeMjidaqfvipl5cRxJcHBIQMN1N5HIWVdgicsfZNjns09Zdf6tDvYpm83MWUuF9MRMpk5MIskca42z/jvKJv7DG5mwfrpNnHarmJk/yiRZdIjpX/2CwjNYgedPH2WL/A25TPryE78d4v6ezaErnqGY0Yo1uuA/eQhkvQozaFbxmFc4pZyJcw9GmLdlxUx2uyOCoFtX1gq8b1IsUuN1D9YaBj/nJTJ9VvPWjlneD3bcZvdNY9X83bP08E9lBP8k4ORJVeIMci42nsBaQWbqUJMyB6/jsLe9otbzKuu+AEw1oFMwb9vfxWNK7Ic/sW4Mx9TrZkrqhhshgK2+6FcZlcL6V/hUgr+nYa67okueAc79DSdDIDZw5vQqBwxwYl/a64LZ+rk3FGq/ywYWrXQUWvegYs79w5MzmuJ23hmbzIbO/Evf+349wXtXFlZj5UkXLXnfb2MCZzezFjeFdc7cseRUP4fK1+CPm3PZ5Go3Ln2Q6qfyXTzRfDiTlr4SCCsIPSVsZo0yK96pRVqYuUXp1/9/LyfPseaJiHyyZG52MhtftHDKJ11Sg441T7/InkvmDkhm6uGQV/YwVDC9cTybemPiAXf+yGMlbGC1ujteqLN93DeFay+n3r/42XnoXnGhoIjtilB0xVpXtq9uVLj2cur9BqfqtWlcv6Cc9Z5rfvDNemP+p8d8Njd+8/rCOM+Z5383NgQwMw=="></a></li>
+            <li><a href="https://www.pinecone.io/"><img alt="Pinecone" width="111" height="24" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyOTcuNjQgNjQuMDkiPgogIDxkZWZzPgogICAgPHN0eWxlPgogICAgICAuY2xzLTEgewogICAgICAgIGZpbGwtcnVsZTogZXZlbm9kZDsKICAgICAgfQoKICAgICAgLmNscy0xLCAuY2xzLTIgewogICAgICAgIGZpbGw6ICNmZmY7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgPC9kZWZzPgogIDxnIGlkPSJMYXllcl8xLTIiIGRhdGEtbmFtZT0iTGF5ZXIgMSI+CiAgICA8cGF0aCBjbGFzcz0iY2xzLTIiIGQ9Ik0xNjEuOTgsMjcuNTdjMTAuMDEsMCwxMy44NSw3Ljc3LDEzLjg1LDE1LjE5djEuOTVoLTIyLjcxYzAsNS4wMyw0LjYyLDguMzEsOS42LDguMzEsMy4xMy0uMDksNi4wMi0xLjY5LDcuOC00LjNsNC4xLDMuMTZjLTIuOTgsMy45OC03LjcxLDYuMi0xMi42NCw1Ljk0LTkuMDEsMC0xNC42My02LjU0LTE0LjYzLTE1LjEyLS4xNi00LDEuMzItNy45LDQuMDktMTAuNzYsMi43Ny0yLjg2LDYuNTgtNC40NCwxMC41NC00LjM2Wk0yMjAuMjQsMjcuNTdjOC4yMi4xNCwxNC43OCw2Ljk3LDE0LjY5LDE1LjI5LS4wOSw4LjMyLTYuOCwxNS0xNS4wMSwxNC45Ni04LjIyLS4wNS0xNC44NS02LjgtMTQuODUtMTUuMTIsMC00LjA1LDEuNjEtNy45NCw0LjQ2LTEwLjc4LDIuODUtMi44NCw2LjcyLTQuNDEsMTAuNzItNC4zNFpNMTkzLjQ5LDI3LjZjNC4xMS0uMTEsOC4wNywxLjU1LDEwLjkxLDQuNTVsLTQuMDgsMy44MmMtMS43Ni0yLjEtNC4zNi0zLjI5LTcuMDgtMy4yMi01Ljg3LDAtOC44OCw0LjgtOC44OCwxMC4yLS4xNSwyLjU1Ljc2LDUuMDYsMi41LDYuOTEsMS43NCwxLjg1LDQuMTYsMi44OSw2LjY5LDIuODcsMi42Ny4wOSw1LjIzLTEuMSw2Ljg5LTMuMjJsMy44NCwzLjg0Yy0yLjc5LDIuOTktNi43Myw0LjYxLTEwLjc5LDQuNDMtMy45OS4yLTcuODgtMS4zMS0xMC43MS00LjE3LTIuODMtMi44Ni00LjM0LTYuNzktNC4xNi0xMC44My0uMTgtNC4wNiwxLjMyLTguMDEsNC4xNS0xMC44OSwyLjgzLTIuODgsNi43MS00LjQ0LDEwLjcyLTQuMjlaTTI4My43NywyNy41MWMxMC4wMywwLDEzLjg3LDcuNzcsMTMuODcsMTUuMTl2MS45NWwtMjIuODMuMDZjMCw1LjAzLDQuNjIsOC4zMSw5LjYsOC4zMSwzLjEyLS4xLDYuMDItMS43LDcuOC00LjNsNC4xLDMuMTZjLTIuOTgsMy45NS03LjcsNi4xNS0xMi42LDUuODgtOC45OCwwLTE0LjYzLTYuNTQtMTQuNjMtMTUuMTItLjE2LTQuMDEsMS4zMy03LjkyLDQuMTEtMTAuNzgsMi43OC0yLjg2LDYuNjEtNC40NCwxMC41OC00LjM0Wk0xMTEuOTMsNTcuMDloLTUuMzN2LTI4Ljc5aDUuMzN2MjguNzlaTTEyMy42MiwzMi43NWMxLjg4LTMuNCw1LjUxLTUuNDEsOS4zNS01LjE3LDUuNTIsMCwxMC4yNiwzLjM0LDEwLjI2LDEwLjk5djE4LjUzaC01LjMzdi0xNi45OWMwLTUuNDItMy4wNi03LjQyLTYuNDgtNy40Mi00LjQ5LDAtNy45MiwyLjkxLTcuOTIsOS42djE0LjgxaC01LjM5di0yOC43OWg1LjM5djQuNDVoLjEyWk04OC4xMywxNC4wOWMxMC44NSwwLDEzLjYsNi42MywxMy42LDEyLjAzcy0yLjgxLDEyLjAzLTEzLjYsMTIuMDNoLTkuMjV2MTguOTRoLTUuNzRWMTQuMDloMTVaTTI0NS4xMiwzMi43NWMxLjg5LTMuNCw1LjUzLTUuNDEsOS4zNy01LjE3LDUuNTIsMCwxMC4yNiwzLjM0LDEwLjI2LDEwLjk5djE4LjUzaC01LjR2LTE2Ljk5YzAtNS40Mi0zLjA2LTcuNDItNi40Ni03LjQyLTQuNTEsMC03LjkyLDIuOTEtNy45Miw5LjZ2MTQuODFoLTUuMjV2LTI4Ljc5aDUuMzl2NC40NVpNMjIwLjI0LDMyLjY5Yy01Ljc0LDAtOS4zNyw0LjE1LTkuMzcsMTAuMDFzMy42MSwxMC4wMyw5LjM3LDEwLjAzYzUuNzQsMCw5LjM2LTQuMTUsOS4zNi0xMC4wM3MtMy42MS0xMC4wMS05LjM2LTEwLjAxWk0xNjEuOTgsMzIuMDJjLTQuNjUtLjAzLTguNTIsMy42MS04LjgyLDguMzFoMTcuMDNjLS4xMi00LjgtMi43Ny04LjMxLTguMjEtOC4zMVpNMjgzLjYzLDMyLjAyYy00LjY1LS4wNC04LjUzLDMuNjEtOC44Miw4LjMxaDE3LjAzYy0uMTItNC44LTIuNzUtOC4zMS04LjIxLTguMzFaTTc4Ljg4LDMzLjA0aDcuNTdjNC41NSwwLDkuMTEtMS4wOCw5LjExLTYuOTIsMC01Ljg0LTQuNTUtNi45Mi05LjExLTYuOTJoLTcuNTd2MTMuODNaTTEwOS4yNCwxMy44OWMyLjE3LDAsMy45MywxLjc3LDMuOTYsMy45Ni4wMiwyLjE5LTEuNyw0LTMuODYsNC4wNS0yLjE3LjA1LTMuOTctMS42Ny00LjA1LTMuODYtLjAzLTEuMDkuMzctMi4xNCwxLjExLTIuOTIuNzQtLjc4LDEuNzctMS4yMywyLjg0LTEuMjNaIi8+CiAgPC9nPgogIDxnIGlkPSJMYXllcl8yLTIiIGRhdGEtbmFtZT0iTGF5ZXIgMiI+CiAgICA8Zz4KICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMTguNjIsNDMuMTZsMiwzLjQ2LDUuNTItMy4xOC0xLjMxLDcuNDQsMy45NC42OSwxLjMxLTcuNDQsNC4xLDQuODgsMy4wNS0yLjU3LTcuMTItOC40OWMtLjQ3LS41Ni0xLjI3LS43LTEuOS0uMzNsLTkuNTgsNS41NFoiLz4KICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMjEuOTIsMjQuNDVsMiwzLjQ2LDUuNTItMy4xOC0xLjMxLDcuNDQsMy45NC42OSwxLjMxLTcuNDQsNC4xLDQuODgsMy4wNS0yLjU3LTcuMTItOC40OWMtLjQ3LS41Ni0xLjI3LS43LTEuOS0uMzNsLTkuNTgsNS41NFoiLz4KICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNTMuMzksMzAuMDlsLTMuNDYsMiwzLjE4LDUuNTItNy40NC0xLjMxLS42OSwzLjk0LDcuNDQsMS4zMS00Ljg4LDQuMSwyLjU3LDMuMDUsOC40OS03LjEyYy41Ni0uNDcuNy0xLjI3LjMzLTEuOWwtNS41NC05LjU4WiIvPgogICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0yNS4yMiw1Ljc0bDIsMy40Niw1LjUyLTMuMTgtMS4zMSw3LjQ0LDMuOTQuNjksMS4zMS03LjQ0LDQuMSw0Ljg4LDMuMDUtMi41N0wzNi43LjU0Yy0uNDctLjU2LTEuMjctLjctMS45LS4zM2wtOS41OCw1LjU0WiIvPgogICAgICA8Y2lyY2xlIGNsYXNzPSJjbHMtMiIgY3g9IjI1LjE0IiBjeT0iNjAuNTkiIHI9IjMuNSIvPgogICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik05LjAyLDIyLjI2bDIuNTcsMy4wNi00Ljg4LDQuMSw3LjQ0LDEuMzEtLjY5LDMuOTQtNy40NC0xLjMxLDMuMTgsNS41Mi0zLjQ2LDEuOTlMLjIsMzEuMjdjLS4zNi0uNjMtLjIyLTEuNDMuMzQtMS45bDguNDgtNy4xMVoiLz4KICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMjQuODcsOC43M2wtLjM1LDMuOTgtNi4zNC0uNTUsNC4zNCw2LjE5LTMuMjgsMi4yOS00LjM0LTYuMTktMS42NSw2LjE1LTMuODUtMS4wNCwyLjg3LTEwLjdjLjE5LS43Ljg1LTEuMTcsMS41OC0xLjExbDExLjAzLjk3WiIvPgogICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik00My4xMywxMS45NWwtMS4wMywzLjg2LDYuMTUsMS42NS02LjE5LDQuMzQsMi4yOSwzLjI4LDYuMTktNC4zNC0uNTUsNi4zNCwzLjk4LjM0Ljk3LTExLjAzYy4wNi0uNzMtLjQtMS4zOS0xLjExLTEuNThsLTEwLjY5LTIuODZaIi8+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTE2LDU5bDEuMDMtMy44Ni02LjE1LTEuNjUsNi4xOS00LjM0LTIuMjktMy4yOC02LjE5LDQuMzQuNTUtNi4zNC0zLjk4LS4zNC0uOTcsMTEuMDNjLS4wNi43My40LDEuMzksMS4xMSwxLjU4bDEwLjY5LDIuODZaIi8+CiAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTM0LjI3LDYyLjIybC4zNS0zLjk4LDYuMzQuNTUtNC4zNC02LjE5LDMuMjgtMi4yOSw0LjM0LDYuMTksMS42NS02LjE1LDMuODUsMS4wNC0yLjg3LDEwLjdjLS4xOS43LS44NSwxLjE3LTEuNTgsMS4xMWwtMTEuMDMtLjk3WiIvPgogICAgPC9nPgogIDwvZz4KPC9zdmc+"></a></li>
+            <li><a href="https://www.agentmail.to/"><img alt="AgentMail" width="89" height="18" src="data:image/webp;base64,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"></a></li>
+          </ul>
+        </div>
+      </div>
+
+      <section class="sample-preview" aria-labelledby="samplePreviewTitle">
+        <div class="sample-head">
+          <h2 id="samplePreviewTitle">See an example reminder</h2>
+          <div class="sample-options" role="group" aria-label="Example documents">
+            <button class="pill" type="button" data-example="lease" aria-pressed="true">Lease</button>
+            <button class="pill" type="button" data-example="bill" aria-pressed="false">Electricity bill</button>
+          </div>
+        </div>
+        <div class="sample-scenes" id="sampleScenes"></div>
+        <template id="sampleTemplate"><div class="sample-scene" aria-hidden="true">
+          <div class="sample-paper">
+            <div class="sample-paper-head">
+              <h3></h3>
+              <p></p>
+            </div>
+            <blockquote></blockquote>
+          </div>
+          <div class="sample-reminder">
+            <p class="sample-label">What roost reminds you to do</p>
+            <p class="what"></p>
+            <p class="what sample-due"><mark>Due <time></time></mark></p>
+          </div>
+        </div></template>
+        <p class="sample-caption">roost adds this to your list and sends an email reminder when it’s due soon. Both documents are fictional.</p>
+        <p class="sr-only" id="exampleStatus" role="status"></p>
+      </section>
     </section>
 
-    <ol class="steps" aria-label="How roost works">
-      <li><div><b>Add your documents.</b> <span>PDF, Word or text files, or try the sample ones.</span></div></li>
-      <li><div><b>roost finds the dates.</b> <span>Only what is written in your files, never guessed.</span></div></li>
-      <li><div><b>Get a reminder.</b> <span>A short email the week something is due.</span></div></li>
-    </ol>
+    <section class="landing-section" id="how-it-works" aria-labelledby="howTitle" tabindex="-1">
+      <h2 id="howTitle">How it works</h2>
+      <ol class="steps" role="list">
+        <li>
+          <span class="step-marker" aria-hidden="true">
+            <span>1</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <path d="M6 3h8l4 4v14H6z M14 3v5h4 M12 17v-5 M9.5 14.5 12 12l2.5 2.5"></path>
+            </svg>
+          </span>
+          <div>
+            <h3>Add a document</h3>
+            <p>Upload a PDF, Word or text file. You can also forward an email or try the fictional samples.</p>
+          </div>
+        </li>
+        <li>
+          <span class="step-marker" aria-hidden="true">
+            <span>2</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+              <path d="M7 3v4 M17 3v4 M3 10h18"></path>
+              <circle cx="12" cy="15.5" r="2"></circle>
+            </svg>
+          </span>
+          <div>
+            <h3>See what’s due</h3>
+            <p>roost checks for dates and deadline language. Each result quotes the original line and names the document.</p>
+          </div>
+        </li>
+        <li>
+          <span class="step-marker" aria-hidden="true">
+            <span>3</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+              <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+              <path d="m4 7 8 6 8-6"></path>
+            </svg>
+          </span>
+          <div>
+            <h3>Get a reminder</h3>
+            <p>roost emails you in the morning when you have something due in the next seven days.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
 
-    <section class="card signin" aria-labelledby="signinTitle">
-      <form id="emailForm">
+    <section class="landing-section" id="roadmap" aria-labelledby="roadmapTitle">
+      <h2 id="roadmapTitle">Roadmap</h2>
+      <p class="roadmap-intro">Planned integrations for roost.</p>
+      <ol class="roadmap" role="list">
+        <li>
+          <p class="roadmap-phase">Next</p>
+          <div>
+            <h3>Save shared documents</h3>
+            <p>Start with a Slack agent that automatically saves shared documents, then add an agent for documents shared in meetings. Each document keeps a link to where it was shared.</p>
+          </div>
+        </li>
+        <li>
+          <p class="roadmap-phase">Later</p>
+          <div>
+            <h3>Follow up across project tools</h3>
+            <p>Bring assigned tasks from Jira, GitHub Projects, ClickUp and similar tools into Coming up. Keep a link to each task and reflect changes to its due date or status.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <dialog class="card signin" id="signin" aria-labelledby="signinTitle">
+      <div class="signin-head">
         <h2 id="signinTitle">Sign in with your email</h2>
+        <button class="pill" id="closeSignin" type="button">Close</button>
+      </div>
+      <form id="emailForm">
         <p>No password. We'll email you a 6-digit code.</p>
         <div class="row">
-          <input class="field" id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required aria-label="Your email address">
+          <input class="field" id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required autofocus aria-label="Your email address">
           <button class="btn" id="emailBtn" type="submit">Email me a code</button>
         </div>
       </form>
       <form id="codeForm" hidden>
-        <h2>Check your email</h2>
         <p id="codeHint"></p>
         <div class="row">
-          <input class="field code" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" required aria-label="6-digit code">
+          <input class="field code" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" required aria-label="6-digit code" aria-describedby="codeHint">
           <button class="btn" id="codeBtn" type="submit">Sign in</button>
         </div>
         <div class="again">
@@ -357,77 +626,92 @@ h1 {
           <button class="link quiet" id="otherEmail" type="button">Use a different email</button>
         </div>
       </form>
-      <p class="note" id="signinNote" role="status" aria-live="polite"></p>
-    </section>
-
-    <p class="demo-note"><b>This is a hackathon demo.</b> Files you add are stored in the roost owner's Box account, so don't add anything sensitive. Everything is deleted after 1 December 2026.</p>
+      <p class="note" id="signinNote" role="status"></p>
+      <p class="demo-note"><b>This is a hackathon demo.</b> Files you add are stored in the roost owner's Box account, so don't add anything sensitive. Everything is deleted after 1 December 2026.</p>
+    </dialog>
   </main>
 
   <!-- ===================== signed in ===================== -->
   <main id="inView" hidden>
     <h1 class="sr-only">Your roost: what's due, your documents and reminders</h1>
-    <section class="section" aria-labelledby="dueTitle" style="margin-top: var(--s5)">
+    <section class="section due-section" aria-labelledby="dueTitle">
       <div class="section-head">
-        <h2 id="dueTitle">Coming up</h2>
-        <span class="meta" id="dueMeta"></span>
+        <h2 id="dueTitle" tabindex="-1">Coming up</h2>
+        <span class="meta" id="dueMeta" role="status"></span>
       </div>
+      <div class="card empty" id="dueEmpty" hidden>
+        <h3>Nothing to watch yet</h3>
+        <p>Add a document and roost will list every deadline it finds. No documents to hand? Try the samples.</p>
+        <div class="row">
+          <button class="btn" id="dueAddBtn" type="button" data-doc-action>Add a document</button>
+          <button class="pill" id="samplesBtn" type="button" data-doc-action>Try sample documents</button>
+        </div>
+        <p class="note" id="dueActionNote" role="status"></p>
+      </div>
+      <p class="note" id="dueNote" role="status"></p>
+      <button class="pill" id="dueRetry" type="button" hidden>Retry loading dates</button>
       <div id="due"></div>
     </section>
 
-    <section class="section" aria-labelledby="docsTitle">
-      <div class="section-head">
-        <h2 id="docsTitle" tabindex="-1">Your documents</h2>
-        <button class="pill" id="syncBtn" type="button">Check for changes</button>
-      </div>
-      <div class="usage" id="usage"></div>
-      <div class="bar" aria-hidden="true"><i id="usageBar"></i></div>
-      <div class="drop" id="drop">
-        <button class="btn" id="addBtn" type="button">Add a document</button>
-        <p id="dropHint">or drop a file here</p>
-        <input id="file" type="file" hidden>
-      </div>
-      <p class="forward">Got a bill by email? Forward it to <b>roost-nest@agentmail.to</b> from <span id="fwdFrom">your sign-in address</span>. roost reads the email's text when it next checks for changes, or each morning. Attachments can't be read, so upload those here.</p>
-      <p class="note" id="docsNote" role="status" aria-live="polite"></p>
-      <ul class="docs" id="docs"></ul>
-    </section>
-
-    <section class="section" aria-labelledby="remTitle">
-      <div class="section-head"><h2 id="remTitle">Reminders</h2></div>
-      <div class="card">
-        <div class="toggle">
-          <div><b>Email me what's due</b><span id="remTo"></span></div>
-          <button class="switch" id="remSwitch" type="button" role="switch" aria-checked="false" aria-label="Email reminders"></button>
+    <div class="tools">
+      <section class="section" aria-labelledby="docsTitle">
+        <div class="section-head">
+          <h2 id="docsTitle" tabindex="-1">Your documents</h2>
+          <button class="pill" id="syncBtn" type="button" data-doc-action>Check for changes</button>
         </div>
-        <div class="reminder-actions">
-          <button class="pill" id="testBtn" type="button">Send me one now</button>
+        <div class="usage" id="usage"></div>
+        <div class="bar" id="usageTrack" aria-hidden="true" hidden><i id="usageBar"></i></div>
+        <div class="drop" id="drop">
+          <button class="btn" id="addBtn" type="button" data-doc-action>Add a document</button>
+          <p id="dropHint">or drop a file here</p>
+          <input id="file" type="file" data-doc-action hidden>
         </div>
-        <p class="note" id="remNote" role="status" aria-live="polite"></p>
-      </div>
-    </section>
+        <p class="note" id="docsNote" role="status"></p>
+        <p class="forward">Got a bill by email? Forward it to <b>roost-nest@agentmail.to</b> from <span id="fwdFrom">your sign-in address</span>. roost reads the email's text when it next checks for changes, or each morning. Attachments can't be read, so upload those here.</p>
+        <p class="note muted" id="docsState" role="status"></p>
+        <button class="pill" id="docsRetry" type="button" data-doc-action hidden>Retry loading documents</button>
+        <ul class="docs" id="docs"></ul>
+      </section>
 
-    <section class="section" aria-labelledby="askTitle">
-      <div class="section-head"><h2 id="askTitle">Ask about your documents</h2></div>
-      <form class="ask" id="askForm" role="search">
-        <textarea id="q" rows="1" placeholder="When does my car insurance renew?" aria-label="Your question" maxlength="500" enterkeyhint="go"></textarea>
-        <button class="btn" id="askBtn" type="submit">Ask</button>
-      </form>
-      <p class="note" id="askNote" role="status" aria-live="polite"></p>
-      <div id="answer"></div>
-    </section>
+      <section class="section" aria-labelledby="remTitle">
+        <div class="section-head"><h2 id="remTitle">Reminders</h2></div>
+        <div class="card">
+          <div class="toggle">
+            <div><b>Email me what's due</b><span id="remTo"></span></div>
+            <button class="switch" id="remSwitch" type="button" role="switch" aria-checked="false" aria-label="Email reminders"></button>
+          </div>
+          <div class="reminder-actions">
+            <button class="pill" id="testBtn" type="button">Send me one now</button>
+          </div>
+          <p class="note" id="remNote" role="status" aria-live="polite"></p>
+        </div>
+      </section>
 
-    <section class="section" aria-labelledby="accTitle">
-      <div class="section-head"><h2 id="accTitle">Your account</h2></div>
-      <div class="card account">
-        <b>Delete my account</b>
-        <p>Removes your account and empties every document you added. You can't undo this.</p>
-        <div class="reminder-actions" id="delActions"></div>
-        <p class="note" id="delNote" role="status" aria-live="polite"></p>
-      </div>
-    </section>
+      <section class="section" aria-labelledby="askTitle">
+        <div class="section-head"><h2 id="askTitle">Ask about your documents</h2></div>
+        <form class="ask" id="askForm" role="search">
+          <textarea id="q" rows="1" placeholder="When does my car insurance renew?" aria-label="Your question" maxlength="500" enterkeyhint="go"></textarea>
+          <button class="btn" id="askBtn" type="submit">Ask</button>
+        </form>
+        <p class="note muted" id="askAvailability" role="status"></p>
+        <p class="note" id="askNote" role="status" aria-live="polite"></p>
+        <p class="sr-only" id="askResult" role="status"></p>
+        <div id="answer"></div>
+      </section>
+
+      <section class="section" aria-labelledby="accTitle">
+        <div class="section-head"><h2 id="accTitle">Your account</h2></div>
+        <div class="card account">
+          <b>Delete my account</b>
+          <p>Removes your account and empties every document you added. You can't undo this.</p>
+          <div class="reminder-actions" id="delActions"></div>
+          <p class="note" id="delNote" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+    </div>
   </main>
 
   <footer class="foot">
-    <p>roost runs on a Fly.io Sprite. It reads your files from Box, remembers them in Pinecone and sends email through AgentMail, all through Sprites connectors, so the server holds no passwords or keys. Dates come from fixed rules over your own words, not an AI chatbot.</p>
     <p>Built for Hacksgiving 2026. <a href="https://github.com/amjedidiah/roost">Source on GitHub</a></p>
   </footer>
 </div>
@@ -445,7 +729,12 @@ h1 {
   const $ = (id) => document.getElementById(id);
 
   let me = null;
-  let docs = [];
+  let session;
+  let docs = null;
+  let docsBusy = false;
+  let dueItems = null;
+  let dueRequest;
+  let asking = false;
 
   // ---------- helpers ----------
 
@@ -477,15 +766,67 @@ h1 {
   const parseDay = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
   const when = (days) => days === 0 ? "today" : days === 1 ? "tomorrow" : days > 1 ? `in ${days} days` : days === -1 ? "yesterday" : `${-days} days ago`;
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
-  const mb = (bytes) => bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
+  const mb = (bytes) => {
+    if (!bytes) return "0 KB";
+    if (bytes < 1048576) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    return `${(bytes / 1048576).toFixed(1)} MB`;
+  };
 
-  function say(id, text, bad) {
+  const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+  const entrances = new WeakMap();
+
+  function playMotion(node, frames, options) {
+    return node.animate(frames, { ...options, id: "roost-motion" });
+  }
+
+  motion.addEventListener("change", () => {
+    if (motion.matches) return;
+    for (const animation of document.getAnimations()) {
+      if (animation.id === "roost-motion") animation.finish();
+    }
+  });
+
+  function enter(node, fromOpacity = .82) {
+    if (!motion.matches) return;
+    entrances.get(node)?.cancel();
+    entrances.set(node, playMotion(node, [
+      { opacity: fromOpacity, translate: "0 5px" },
+      { opacity: 1, translate: "0 0" }
+    ], { duration: 220, easing: "cubic-bezier(.16, 1, .3, 1)" }));
+  }
+
+  function reveal(id) {
     const node = $(id);
-    node.textContent = text || "";
+    if (!node.hidden) return;
+    node.hidden = false;
+    enter(node);
+  }
+
+  function fadeOut(node) {
+    if (!motion.matches) return null;
+    const { opacity, translate } = getComputedStyle(node);
+    entrances.get(node)?.cancel();
+    return playMotion(node, [
+      { opacity, translate },
+      { opacity: 0, translate: "0 -4px" }
+    ], { duration: 140, easing: "ease-in", fill: "forwards" });
+  }
+
+  function say(target, text, bad) {
+    const node = typeof target === "string" ? $(target) : target;
+    const message = text || "";
+    if (node.textContent === message && node.classList.contains("bad") === Boolean(bad)) return;
+    node.textContent = message;
     node.classList.toggle("bad", Boolean(bad));
+    if (message && !node.classList.contains("sr-only")) enter(node);
+  }
+
+  function showError(target, err, prefix = "") {
+    if (err.name !== "AbortError") say(target, prefix + err.message, true);
   }
 
   async function api(method, path, body, extraHeaders) {
+    const signal = session?.signal;
     const headers = { ...(extraHeaders || {}) };
     if (method !== "GET") headers["X-Requested-With"] = "roost";
     let payload = body;
@@ -495,103 +836,314 @@ h1 {
     }
     let res;
     try {
-      res = await fetch(path, { method, headers, body: payload, credentials: "same-origin", cache: "no-store" });
-    } catch {
+      res = await fetch(path, { method, headers, body: payload, signal, credentials: "same-origin", cache: "no-store" });
+    } catch (err) {
+      if (signal?.aborted) throw err;
       throw Object.assign(new Error("Can't reach roost. Check your internet connection and try again."), { status: 0 });
     }
     let data = null;
     try { data = await res.json(); } catch {}
+    if (signal?.aborted) throw new DOMException("The session ended.", "AbortError");
     if (!res.ok) {
-      if (res.status === 401 && me) { me = null; render(); }
+      if (res.status === 401 && signal) {
+        leaveSession("Your session ended. Sign in again to continue.", true);
+        throw new DOMException("The session ended.", "AbortError");
+      }
       throw Object.assign(new Error((data && data.error) || `Something went wrong (${res.status}).`), { status: res.status });
     }
+    if (!data) throw new Error("roost returned an unexpected response. Try again.");
     return data;
   }
 
   function busy(button, text) {
     const label = button.textContent;
+    const wasFocused = button === document.activeElement;
     button.disabled = true;
     button.textContent = text;
-    return () => { button.disabled = false; button.textContent = label; };
+    return () => {
+      button.disabled = false;
+      button.textContent = label;
+      if (wasFocused && document.activeElement === document.body) button.focus();
+    };
   }
+
+  function rowPositions(container) {
+    if (!motion.matches) return null;
+    return new Map(Array.from(container.querySelectorAll("[data-row-key]"), (row) => {
+      return [row.dataset.rowKey, row.getBoundingClientRect().top];
+    }));
+  }
+
+  function animateRows(container, previous) {
+    if (!previous) return;
+    const rows = Array.from(container.querySelectorAll("[data-row-key]"), (row) => {
+      return [row, row.getBoundingClientRect().top];
+    });
+    for (const [row, top] of rows) {
+      const oldTop = previous.get(row.dataset.rowKey);
+      if (oldTop === undefined) {
+        enter(row);
+      } else if (Math.abs(oldTop - top) >= 1) {
+        playMotion(row, [{ translate: `0 ${oldTop - top}px` }, { translate: "0 0" }],
+          { duration: 240, easing: "cubic-bezier(.16, 1, .3, 1)" });
+      }
+    }
+  }
+
+  // ---------- landing examples ----------
+
+  const examples = {
+    lease: {
+      document: "Apartment lease",
+      section: "Renewal clause",
+      excerpt: "Written notice of intent to renew or to move out is due 60 days before the end date, so by ",
+      sourceDate: "2 December 2026",
+      action: "Tell your landlord in writing whether you’re staying or moving out.",
+      date: "Wednesday, 2 December",
+      isoDate: "2026-12-02"
+    },
+    bill: {
+      document: "Electricity bill",
+      section: "Marlow Electric · $84.20 due",
+      excerpt: "Pay the electricity bill by ",
+      sourceDate: "3 December 2026",
+      action: "Pay your $84.20 electricity bill.",
+      date: "Thursday, 3 December",
+      isoDate: "2026-12-03"
+    }
+  };
+  const exampleChoices = document.querySelectorAll(".sample-options button");
+  const exampleScenes = new Map();
+  let selectedExample;
+  let dateHighlight;
+  let paperIntro;
+  let landingPaperCued = false;
+
+  for (const [name, example] of Object.entries(examples)) {
+    const scene = $("sampleTemplate").content.firstElementChild.cloneNode(true);
+    scene.querySelector(".sample-paper-head h3").textContent = example.document;
+    scene.querySelector(".sample-paper-head p").textContent = example.section;
+    scene.querySelector("blockquote").replaceChildren("“" + example.excerpt, el("mark", null, example.sourceDate), ".”");
+    scene.querySelector(".sample-reminder .what").textContent = example.action;
+    const date = scene.querySelector("time");
+    date.textContent = example.date;
+    date.dateTime = example.isoDate;
+    $("sampleScenes").append(scene);
+    exampleScenes.set(name, scene);
+  }
+
+  function showExample(choice) {
+    if (choice === selectedExample) return;
+    const changed = Boolean(selectedExample);
+    selectedExample = choice;
+    for (const button of exampleChoices) button.setAttribute("aria-pressed", String(button === choice));
+
+    const name = choice.dataset.example;
+    for (const [key, scene] of exampleScenes) scene.setAttribute("aria-hidden", String(key !== name));
+
+    if (!changed) return;
+    paperIntro?.cancel();
+    const example = examples[name];
+    say("exampleStatus", `${example.document}. ${example.action} Due ${example.date}.`);
+    dateHighlight?.cancel();
+    if (!motion.matches) return;
+    dateHighlight = playMotion(exampleScenes.get(name).querySelector("blockquote mark"), [
+      { backgroundColor: "var(--paper-edge)" },
+      { backgroundColor: "var(--signal)", offset: .22 },
+      { backgroundColor: "var(--paper-edge)" }
+    ], { delay: 125, duration: 390, easing: "ease-out" });
+  }
+
+  function settleLandingPaper() {
+    if (landingPaperCued) return;
+    landingPaperCued = true;
+    if (!motion.matches) return;
+    const paper = exampleScenes.get(selectedExample.dataset.example).querySelector(".sample-paper");
+    const atRest = { translate: "0 0", rotate: "0deg", boxShadow: getComputedStyle(paper).boxShadow };
+    paperIntro = playMotion(paper, [
+      atRest,
+      { offset: .45, translate: "0 -3px", rotate: ".8deg", boxShadow: "0 24px 40px -20px var(--paper-shadow)" },
+      atRest
+    ], { delay: 900, duration: 1250, easing: "ease-in-out" });
+  }
+
+  for (const choice of exampleChoices) choice.addEventListener("click", () => showExample(choice));
 
   // ---------- sign in ----------
 
   let pendingEmail = "";
+  const signin = $("signin");
+  let signinClosing;
+  let signinResize;
 
-  async function sendCode(email) {
-    const done = busy($("emailBtn"), "Sending…");
-    say("signinNote", "");
+  function showCodeForm(showCode) {
+    const form = $(showCode ? "codeForm" : "emailForm");
+    const animate = form.hidden && signin.open && !signinClosing && motion.matches;
+    const height = animate ? signin.offsetHeight : null;
+    $("emailForm").hidden = showCode;
+    $("codeForm").hidden = !showCode;
+    $("signinTitle").textContent = showCode ? "Check your email" : "Sign in with your email";
+    if (!animate) return;
+
+    signinResize?.cancel();
+    const nextHeight = signin.offsetHeight;
+    if (height !== nextHeight) {
+      signinResize = playMotion(signin, [{ height: `${height}px` }, { height: `${nextHeight}px` }],
+        { duration: 240, easing: "cubic-bezier(.16, 1, .3, 1)" });
+    }
+    enter(form);
+  }
+
+  function closeSignin() {
+    if (signinClosing || !signin.open) return signinClosing;
+    const animation = fadeOut(signin);
+    if (!animation) {
+      signin.close();
+      return;
+    }
+    signin.classList.add("closing");
+    const finish = () => {
+      signin.close();
+      signin.classList.remove("closing");
+      animation.cancel();
+      signinClosing = undefined;
+    };
+    signinClosing = animation.finished.then(finish, finish);
+    return signinClosing;
+  }
+
+  for (const id of ["openSignin", "tryRoost"]) {
+    $(id).addEventListener("click", (event) => {
+      event.currentTarget.focus({ preventScroll: true });
+      paperIntro?.cancel();
+      signin.showModal();
+      if (!$("codeForm").hidden) $("code").focus();
+    });
+  }
+  $("closeSignin").addEventListener("click", closeSignin);
+  signin.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closeSignin();
+  });
+
+  function onSignInBackdrop(event) {
+    if (event.target !== signin) return false;
+    const bounds = signin.getBoundingClientRect();
+    return event.clientX < bounds.left || event.clientX > bounds.right ||
+      event.clientY < bounds.top || event.clientY > bounds.bottom;
+  }
+
+  let pressedBackdrop = false;
+  signin.addEventListener("pointerdown", (event) => {
+    pressedBackdrop = onSignInBackdrop(event);
+  });
+  signin.addEventListener("click", (event) => {
+    if (pressedBackdrop && onSignInBackdrop(event)) closeSignin();
+    pressedBackdrop = false;
+  });
+
+  function busySignIn(button, text) {
+    const others = [$("emailBtn"), $("codeBtn"), $("resend"), $("otherEmail")].filter((control) => control !== button);
+    others.forEach((control) => { control.disabled = true; });
+    const done = busy(button, text);
+    return () => {
+      done();
+      others.forEach((control) => { control.disabled = false; });
+    };
+  }
+
+  async function sendCode(email, button) {
+    if (button.disabled) return;
+    const resending = button === $("resend");
+    const done = busySignIn(button, "Sending…");
+    say("signinNote", resending ? "Sending a new code…" : "Sending your sign-in code…");
     try {
       await api("POST", "/api/auth/start", { email });
       pendingEmail = email.trim().toLowerCase();
       $("codeHint").textContent = `We sent a 6-digit code to ${pendingEmail}. It can take a minute, and it may land in your spam folder.`;
-      $("emailForm").hidden = true;
-      $("codeForm").hidden = false;
+      showCodeForm(true);
       $("code").value = "";
-      $("code").focus();
+      say("signinNote", resending ? "A new code is on its way." : "");
+      if (signin.open) $("code").focus();
     } catch (err) {
-      say("signinNote", err.message, true);
+      showError("signinNote", err);
     } finally {
       done();
     }
   }
 
-  $("emailForm").addEventListener("submit", (e) => { e.preventDefault(); sendCode($("email").value); });
-  $("resend").addEventListener("click", () => sendCode(pendingEmail).then(() => say("signinNote", "A new code is on its way.")));
-  $("otherEmail").addEventListener("click", () => { $("codeForm").hidden = true; $("emailForm").hidden = false; say("signinNote", ""); $("email").focus(); });
+  $("emailForm").addEventListener("submit", (e) => { e.preventDefault(); sendCode($("email").value, $("emailBtn")); });
+  $("resend").addEventListener("click", () => sendCode(pendingEmail, $("resend")));
+  $("otherEmail").addEventListener("click", () => {
+    showCodeForm(false);
+    say("signinNote", "");
+    $("email").focus();
+  });
 
   $("codeForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const done = busy($("codeBtn"), "Signing in…");
-    say("signinNote", "");
+    if ($("codeBtn").disabled) return;
+    const done = busySignIn($("codeBtn"), "Signing in…");
+    say("signinNote", "Checking your sign-in code…");
     try {
       await api("POST", "/api/auth/verify", { email: pendingEmail, code: $("code").value });
-      await load();
+      await load(true);
     } catch (err) {
-      say("signinNote", err.message, true);
+      showError("signinNote", err);
     } finally {
       done();
     }
   });
 
   $("signOut").addEventListener("click", async () => {
-    try { await api("POST", "/api/auth/signout"); } catch {}
-    me = null;
-    render();
+    const done = busy($("signOut"), "Signing out…");
+    say("signoutNote", "");
+    try {
+      await api("POST", "/api/auth/signout");
+      leaveSession("You signed out.");
+    } catch (err) {
+      showError("signoutNote", err, "Couldn't sign out. ");
+    } finally {
+      done();
+    }
   });
 
   // ---------- coming up ----------
 
   function renderDue(items) {
     const box = $("due");
-    if (!docs.length) {
-      box.replaceChildren(el("div", { class: "card empty" },
-        el("h3", null, "Nothing to watch yet"),
-        el("p", null, "Add a document and roost will list every deadline it finds. No documents to hand? Try the samples."),
-        el("div", { class: "row" },
-          el("button", { class: "btn", type: "button", onclick: () => $("file").click() }, "Add a document"),
-          el("button", { class: "pill", type: "button", onclick: addSamples, style: "min-height:52px" }, "Try sample documents"))));
-      $("dueMeta").textContent = "";
-      return;
-    }
+    const previous = rowPositions(box);
+    if (!items.length && docs?.length === 0) reveal("dueEmpty");
+    else $("dueEmpty").hidden = true;
     if (!items.length) {
-      box.replaceChildren(el("div", { class: "card empty" },
-        el("h3", null, "No dates coming up"),
-        el("p", null, "roost didn't find a deadline in the next 60 days. It looks for lines that name a date and say things like “due”, “by”, “before” or “expires”.")));
       $("dueMeta").textContent = "";
+      const waitingForDocs = docs === null && $("docsRetry").hidden;
+      say("dueNote", waitingForDocs ? "Checking for documents…" : "");
+      if (!$("dueEmpty").hidden || waitingForDocs) {
+        box.replaceChildren();
+        return;
+      }
+      const existing = box.querySelector(".empty");
+      if (existing) return;
+      const empty = el("div", { class: "card empty" },
+        el("h3", null, "No dates coming up"),
+        el("p", null, "roost didn't find a deadline in the next 60 days. It looks for lines that name a date and say things like “due”, “by”, “before” or “expires”."));
+      box.replaceChildren(empty);
+      enter(empty);
       return;
     }
+    say("dueNote", "");
     const overdue = items.filter((i) => i.overdue);
     const week = items.filter((i) => !i.overdue && i.days <= 7);
     const later = items.filter((i) => !i.overdue && i.days > 7);
     const firstUpcoming = (week[0] || later[0] || {}).line;
-    $("dueMeta").textContent = `${plural(items.length, "date")} in the next 60 days`;
+    say("dueMeta", `${plural(items.length, "date")} in the next 60 days`);
 
     const row = (i) => {
       const d = parseDay(i.due);
       const highlight = i.line === firstUpcoming && !i.overdue;
-      return el("li", { class: `item${i.overdue ? " overdue" : ""}` },
+      return el("li", { class: `item${i.overdue ? " overdue" : ""}`,
+        "data-row-key": JSON.stringify([i.file_id ?? i.file, i.due, i.line]) },
         el("div", { class: "date", "aria-hidden": "true" }, el("span", null, MONTHS[d.getMonth()]), el("b", null, d.getDate()), el("span", null, DAYS[d.getDay()])),
         el("div", null,
           el("p", { class: "what" }, highlight ? el("mark", null, i.line) : i.line),
@@ -604,46 +1156,130 @@ h1 {
     };
     const group = (title, list) => list.length ? [el("h3", { class: "group-title" }, title), el("ol", { class: "items" }, list.map(row))] : [];
     box.replaceChildren(...group("Overdue", overdue), ...group("This week", week), ...group("Later", later));
+    animateRows(box, previous);
   }
 
-  async function refreshDue() {
-    try { renderDue((await api("GET", "/api/due?days=60")).items); }
-    catch (err) { $("due").replaceChildren(el("p", { class: "note bad" }, err.message)); }
+  async function refreshDue(retry = false) {
+    const request = {};
+    dueRequest = request;
+    const done = retry ? busy($("dueRetry"), "Retrying…") : null;
+    say("dueNote", "Loading upcoming dates…");
+    try {
+      const data = await api("GET", "/api/due?days=60");
+      if (dueRequest !== request) return;
+      dueItems = data.items;
+      renderDue(dueItems);
+      $("dueRetry").hidden = true;
+      if (retry && document.activeElement === document.body) $("dueTitle").focus();
+    } catch (err) {
+      if (dueRequest !== request || err.name === "AbortError") return;
+      dueItems = null;
+      $("dueEmpty").hidden = true;
+      $("due").replaceChildren();
+      $("dueMeta").textContent = "";
+      showError("dueNote", err, "Couldn't load upcoming dates. ");
+      reveal("dueRetry");
+    } finally {
+      if (dueRequest === request) dueRequest = undefined;
+      done?.();
+    }
   }
+
+  $("dueRetry").addEventListener("click", () => refreshDue(true));
 
   // ---------- documents ----------
 
   function renderDocs(list, usage) {
+    const container = $("docs");
+    const previous = rowPositions(container);
     docs = list;
     if (usage) {
-      me.usage = usage;
-      $("usage").textContent = `${usage.files} of ${usage.max_files} documents · ${mb(usage.bytes)} of ${mb(usage.max_bytes)}`;
-      $("usageBar").style.transform = `scaleX(${Math.min(1, Math.max(usage.files / usage.max_files, usage.bytes / usage.max_bytes))})`;
-      $("dropHint").textContent = `or drop a file here · ${usage.types.map((t) => "." + t).join(", ")} · up to ${mb(usage.max_file_bytes)}`;
-      $("file").setAttribute("accept", usage.types.map((t) => "." + t).join(","));
+      const firstUsage = $("usageTrack").hidden;
+      reveal("usageTrack");
+      say("usage", `${usage.files} of ${usage.max_files} documents · ${mb(usage.bytes)} of ${mb(usage.max_bytes)}`);
+      const fill = Math.min(1, Math.max(usage.files / usage.max_files, usage.bytes / usage.max_bytes));
+      const scale = `scaleX(${fill})`;
+      const bar = $("usageBar");
+      bar.style.transform = scale;
+      if (firstUsage && fill > 0 && motion.matches) {
+        playMotion(bar, [{ transform: "scaleX(0)" }, { transform: scale }],
+          { duration: 400, easing: "cubic-bezier(.16, 1, .3, 1)" });
+      }
+      const extensions = usage.types.map((type) => "." + type);
+      const limit = mb(usage.max_file_bytes).replace(" ", "\u00a0");
+      $("dropHint").textContent = `or drop a file here · ${extensions.join(", ")} · up to ${limit}`;
+      $("file").setAttribute("accept", extensions.join(","));
     }
-    $("docs").replaceChildren(...list.map((d) => {
+    container.replaceChildren(...list.map((d) => {
       const actions = el("div", { class: "doc-actions" });
+      const note = el("p", { class: "note", role: "status" });
       const askRemove = () => {
-        const yes = el("button", { class: "link danger", type: "button", onclick: () => removeDoc(d), "aria-label": `Yes, remove ${d.name}` }, "Yes, remove");
+        const yes = el("button", { class: "pill danger", type: "button", "data-doc-action": true, onclick: () => removeDoc(d, yes, note), "aria-label": `Yes, remove ${d.name}` }, "Yes, remove");
         actions.replaceChildren(
-          el("span", { class: "muted" }, "Remove?"), yes,
-          el("button", { class: "link quiet", type: "button", onclick: () => { const back = removeBtn(); actions.replaceChildren(back); back.focus(); } }, "Cancel"));
+          yes,
+          el("button", { class: "link quiet", type: "button", "data-doc-action": true, onclick: () => {
+            const back = removeBtn();
+            actions.replaceChildren(back);
+            say(note, "");
+            enter(actions);
+            back.focus();
+          } }, "Cancel"));
+        say(note, `Remove ${d.name}?`);
+        enter(actions);
         yes.focus();
       };
-      const removeBtn = () => el("button", { class: "link quiet", type: "button", onclick: askRemove, "aria-label": `Remove ${d.name}` }, "Remove");
+      const removeBtn = () => el("button", { class: "link quiet", type: "button", "data-doc-action": true,
+        disabled: docsBusy, onclick: askRemove, "aria-label": `Remove ${d.name}` }, "Remove");
       actions.append(removeBtn());
-      return el("li", { class: "doc" },
+      return el("li", { class: "doc", "data-row-key": d.id },
         el("div", { class: "doc-name" }, el("b", null, d.name),
           el("span", null, `${d.dates ? plural(d.dates, "date") + " found" : "No dates found"} · ${mb(d.size)}`)),
-        actions);
+        actions, note);
     }));
+    $("docsRetry").hidden = true;
+    say("docsState", docs.length ? "" : "No documents yet.");
+    animateRows(container, previous);
+    renderAskAvailability();
   }
 
-  async function refreshDocs() {
-    const data = await api("GET", "/api/documents");
-    renderDocs(data.documents, data.usage);
+  function setDocumentsBusy(busy) {
+    docsBusy = busy;
+    document.querySelectorAll("[data-doc-action]").forEach((control) => { control.disabled = busy; });
   }
+
+  function beginDocumentChange(button, label) {
+    if (docsBusy) return;
+    const done = busy(button, label);
+    setDocumentsBusy(true);
+    return () => {
+      setDocumentsBusy(false);
+      done();
+    };
+  }
+
+  async function refreshDocs(retry = false) {
+    if (docsBusy) return;
+    const done = retry ? busy($("docsRetry"), "Retrying…") : null;
+    setDocumentsBusy(true);
+    say("docsState", "Loading your documents…");
+    renderAskAvailability();
+    try {
+      const data = await api("GET", "/api/documents");
+      renderDocs(data.documents, data.usage);
+      if (retry && document.activeElement === document.body) $("docsTitle").focus();
+    } catch (err) {
+      if (err.name === "AbortError") return;
+      showError("docsState", err, "Couldn't load your documents. ");
+      reveal("docsRetry");
+    } finally {
+      setDocumentsBusy(false);
+      done?.();
+    }
+    renderAskAvailability();
+    if (dueItems && !dueItems.length && !dueRequest) renderDue(dueItems);
+  }
+
+  $("docsRetry").addEventListener("click", () => refreshDocs(true));
 
   function summarise(s) {
     const parts = [];
@@ -654,17 +1290,34 @@ h1 {
     return parts.length ? parts.join(", ") + "." : "No changes.";
   }
 
-  async function uploadFile(file) {
+  let uploadButton;
+
+  function chooseFile(button) {
+    uploadButton = button;
+    $("file").click();
+  }
+
+  async function uploadFile(file, button) {
     if (!file) return;
-    const done = busy($("addBtn"), `Adding ${file.name}…`);
-    say("docsNote", "Reading it for dates. This takes a few seconds.");
+    const done = beginDocumentChange(button, "Adding…");
+    if (!done) {
+      $("file").value = "";
+      return;
+    }
+    const note = button === $("dueAddBtn") ? "dueActionNote" : "docsNote";
+    const wasFocused = button === $("dueAddBtn") && button === document.activeElement;
+    say("docsNote", "");
+    say("dueActionNote", "");
+    say(note, `Reading ${file.name} for dates…`);
     try {
       const data = await api("POST", "/api/upload", file, { "X-Filename": encodeURIComponent(file.name) });
       renderDocs(data.documents, data.usage);
-      say("docsNote", `${file.name} added. ${summarise(data.summary)}`);
+      say("docsNote", summarise(data.summary), Boolean(data.summary.skipped?.length));
       await refreshDue();
+      say("dueActionNote", "");
+      if (wasFocused && document.activeElement === document.body && $("dueEmpty").hidden && session) $("dueTitle").focus();
     } catch (err) {
-      say("docsNote", err.message, true);
+      showError(note, err);
     } finally {
       done();
       $("file").value = "";
@@ -672,39 +1325,64 @@ h1 {
   }
 
   async function addSamples() {
-    say("docsNote", "Adding 8 made-up sample documents…");
+    const button = $("samplesBtn");
+    const wasFocused = button === document.activeElement;
+    const done = beginDocumentChange(button, "Adding sample documents…");
+    if (!done) return;
+    say("docsNote", "");
+    say("dueActionNote", "Reading the sample documents for dates…");
     try {
       const data = await api("POST", "/api/samples");
       renderDocs(data.documents, data.usage);
-      say("docsNote", "Sample documents added. They are made up, so feel free to remove them.");
+      say("docsNote", summarise(data.summary), Boolean(data.summary.skipped?.length));
       await refreshDue();
+      say("dueActionNote", "");
+      if (wasFocused && document.activeElement === document.body && $("dueEmpty").hidden && session) $("dueTitle").focus();
     } catch (err) {
-      say("docsNote", err.message, true);
+      showError("dueActionNote", err);
+    } finally {
+      done();
     }
   }
 
-  async function removeDoc(d) {
-    say("docsNote", `Removing ${d.name}…`);
+  async function removeDoc(d, button, note) {
+    const done = beginDocumentChange(button, "Removing…");
+    if (!done) return;
+    button.setAttribute("aria-label", `Removing ${d.name}`);
+    say("docsNote", "");
+    say(note, `Removing ${d.name}…`);
+    const currentSession = session;
     try {
       const data = await api("POST", `/api/documents/${encodeURIComponent(d.id)}/delete`);
+      const animation = fadeOut(button.closest(".doc"));
+      if (animation) await animation.finished.catch(() => {});
+      if (session !== currentSession) return;
       renderDocs(data.documents, data.usage);
       say("docsNote", `${d.name} removed.`);
       $("docsTitle").focus();  // the row that had focus is gone
       await refreshDue();
     } catch (err) {
-      say("docsNote", err.message, true);
+      showError(note, err);
+    } finally {
+      button.setAttribute("aria-label", `Yes, remove ${d.name}`);
+      done();
     }
   }
 
-  $("addBtn").addEventListener("click", () => $("file").click());
-  $("file").addEventListener("change", () => uploadFile($("file").files[0]));
+  $("addBtn").addEventListener("click", () => chooseFile($("addBtn")));
+  $("dueAddBtn").addEventListener("click", () => chooseFile($("dueAddBtn")));
+  $("samplesBtn").addEventListener("click", addSamples);
+  $("file").addEventListener("change", () => uploadFile($("file").files[0], uploadButton || $("addBtn")));
   const drop = $("drop");
-  ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); if (!docsBusy) drop.classList.add("over"); }));
   ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
-  drop.addEventListener("drop", (e) => uploadFile(e.dataTransfer.files[0]));
+  drop.addEventListener("drop", (e) => uploadFile(e.dataTransfer.files[0], $("addBtn")));
 
   $("syncBtn").addEventListener("click", async () => {
-    const done = busy($("syncBtn"), "Checking…");
+    const done = beginDocumentChange($("syncBtn"), "Checking…");
+    if (!done) return;
+    say("dueActionNote", "");
+    say("docsNote", "Checking your documents and forwarded email…");
     try {
       const data = await api("POST", "/api/sync");
       renderDocs(data.documents, data.usage);
@@ -717,7 +1395,7 @@ h1 {
       say("docsNote", `Checked for changes. ${parts.join(" ")}`, fw.skipped.length > 0 && !fw.added.length);
       await refreshDue();
     } catch (err) {
-      say("docsNote", err.message, true);
+      showError("docsNote", err);
     } finally {
       done();
     }
@@ -727,34 +1405,61 @@ h1 {
 
   function renderReminders() {
     $("remSwitch").setAttribute("aria-checked", String(me.reminders));
-    $("remTo").textContent = me.reminders ? ` Each morning, to ${me.email}, when something is due within a week.` : " Off. Turn on to get a morning email when something is due within a week.";
+    say("remTo", me.reminders ? ` Each morning, to ${me.email}, when something is due within a week.` : " Off. Turn on to get a morning email when something is due within a week.");
   }
 
   $("remSwitch").addEventListener("click", async () => {
+    const control = $("remSwitch");
+    const wasFocused = control === document.activeElement;
+    control.disabled = true;
+    $("testBtn").disabled = true;
     const want = !me.reminders;
+    say("remNote", want ? "Turning reminders on…" : "Turning reminders off…");
     try {
       const data = await api("POST", "/api/settings", { reminders: want });
       me.reminders = data.reminders;
       renderReminders();
       say("remNote", me.reminders ? "Reminders are on." : "Reminders are off.");
     } catch (err) {
-      say("remNote", err.message, true);
+      showError("remNote", err);
+    } finally {
+      control.disabled = false;
+      $("testBtn").disabled = false;
+      if (wasFocused && document.activeElement === document.body) control.focus();
     }
   });
 
   $("testBtn").addEventListener("click", async () => {
     const done = busy($("testBtn"), "Sending…");
+    $("remSwitch").disabled = true;
+    say("remNote", "Checking for dates to send you…");
     try {
       const data = await api("POST", "/api/digest/test");
       say("remNote", data.result === "sent" ? `Sent to ${data.email}. Check your inbox (and spam).` : "Nothing is due in the next week, so there's nothing to send.");
     } catch (err) {
-      say("remNote", err.message, true);
+      showError("remNote", err);
     } finally {
+      $("remSwitch").disabled = false;
       done();
     }
   });
 
   // ---------- ask ----------
+
+  function renderAskAvailability() {
+    const hasDocs = Boolean(docs?.length);
+    $("q").disabled = !hasDocs;
+    $("askBtn").disabled = !hasDocs || asking;
+    const message = $("docsRetry").hidden || docsBusy
+      ? "Waiting for your documents to load…"
+      : "Retry loading your documents to ask a question.";
+    say("askAvailability", hasDocs ? "" : docs ? "Add a document to ask a question." : message);
+    if (!hasDocs) {
+      $("answer").replaceChildren();
+      say("askNote", "");
+      say("askResult", "");
+    }
+  }
 
   function passage(text) {
     const [lead, ...rest] = text.split("\n");
@@ -765,36 +1470,63 @@ h1 {
 
   function renderAnswer(d) {
     if (!d.answered) {
-      return el("div", { class: "card answer rise" },
+      return el("div", { class: "card answer" },
         el("div", { class: "from" }, el("b", null, "No answer found")),
-        el("p", { class: "label" }, "None of your documents answer this, so roost won't guess."));
+        el("p", { class: "label" }, "Try a more specific question or add a document that might have the answer."));
     }
     const due = d.due ? parseDay(d.due) : null;
     const days = due ? Math.round((due - new Date(new Date().setHours(0, 0, 0, 0))) / 86400000) : null;
     const fact = (label, value, small) => el("div", { class: "fact" }, el("dt", null, label), el("dd", null, value, small ? el("small", null, small) : null));
-    return el("div", { class: "card answer rise" },
+    return el("div", { class: "card answer" },
       el("div", { class: "from" }, el("span", null, "From ", el("b", null, d.source_file))),
-      el("p", { class: "label" }, "What to do"),
-      d.action_item ? el("p", { class: "todo" }, el("mark", null, d.action_item)) : el("p", { class: "todo muted" }, "Nothing to do. This file has no to-do list."),
+      d.action_item ? el("p", { class: "label" }, "What to do") : null,
+      d.action_item ? el("p", { class: "todo" }, el("mark", null, d.action_item)) : null,
       el("dl", { class: "facts" },
         fact("How urgent", URGENCY[d.priority]),
         fact("Due by", due ? `${due.getDate()} ${MONTHS[due.getMonth()]} ${due.getFullYear()}` : "No date", due ? when(days) : null),
-        fact("Next step", NEXT[d.next_action]),
+        d.action_item ? fact("Next step", NEXT[d.next_action]) : null,
         fact("Type", TYPE[d.category] || d.category)),
       d.evidence ? el("div", { class: "quote" }, passage(d.evidence)) : null);
   }
 
   async function ask(question) {
+    if ($("askBtn").disabled) return;
     question = question.trim();
-    if (!question) { say("askNote", "Type a question first."); return; }
+    if (!question) {
+      say("askNote", "Type a question first.", true);
+      $("q").focus();
+      return;
+    }
+    asking = true;
     const done = busy($("askBtn"), "Looking…");
-    say("askNote", "");
+    const previous = $("answer").firstElementChild;
+    if (previous) {
+      previous.setAttribute("aria-hidden", "true");
+      const animation = fadeOut(previous);
+      if (animation) {
+        const remove = () => previous.remove();
+        animation.finished.then(remove, remove);
+      } else {
+        previous.remove();
+      }
+    }
+    say("askResult", "");
+    say("askNote", "Looking through your documents…");
     try {
-      $("answer").replaceChildren(renderAnswer(await api("GET", `/api/ask?q=${encodeURIComponent(question)}`)));
+      const data = await api("GET", `/api/ask?q=${encodeURIComponent(question)}`);
+      if (docs?.length) {
+        const answer = renderAnswer(data);
+        $("answer").replaceChildren(answer);
+        enter(answer);
+        say("askNote", "");
+        say("askResult", data.answered ? "Answer found." : "No answer found.");
+      }
     } catch (err) {
-      say("askNote", err.message, true);
+      if (docs?.length) showError("askNote", err);
     } finally {
+      asking = false;
       done();
+      $("askBtn").disabled = !docs?.length;
     }
   }
 
@@ -807,42 +1539,96 @@ h1 {
     const actions = $("delActions");
     const start = el("button", { class: "pill danger", type: "button", onclick: confirmDelete }, "Delete my account");
     actions.replaceChildren(start);
+    enter(actions);
     return start;
   }
 
   function confirmDelete() {
-    const yes = el("button", { class: "pill danger", type: "button", onclick: () => deleteAccount(yes) }, "Yes, delete everything");
+    const yes = el("button", { class: "pill danger", type: "button", onclick: () => deleteAccount(yes, no) }, "Yes, delete everything");
     const no = el("button", { class: "link quiet", type: "button", onclick: () => { renderDelete().focus(); say("delNote", ""); } }, "Cancel");
     $("delActions").replaceChildren(yes, no);
-    say("delNote", `This deletes ${me.email} and its ${plural(docs.length, "document")}.`);
+    enter($("delActions"));
+    say("delNote", `This deletes ${me.email} and ${docs ? "its " + plural(docs.length, "document") : "all its documents"}.`);
     yes.focus();
   }
 
-  async function deleteAccount(button) {
-    busy(button, "Deleting…");
-    say("delNote", "");
+  async function deleteAccount(button, cancel) {
+    if (docsBusy) {
+      say("delNote", "Wait for the document update to finish, then try again.", true);
+      return;
+    }
+    const done = busy(button, "Deleting…");
+    setDocumentsBusy(true);
+    cancel.disabled = true;
+    $("signOut").disabled = true;
+    say("delNote", "Deleting your account and removing your documents…");
     try {
       await api("POST", "/api/account/delete");
-      me = null;
-      render();
-      window.scrollTo(0, 0);
-      say("signinNote", "Your account is deleted, along with your documents. You can sign up again any time.");
+      leaveSession("Your account is deleted, along with your documents. You can sign up again any time.");
     } catch (err) {
-      renderDelete();
-      say("delNote", err.message, true);
+      showError("delNote", err);
+    } finally {
+      cancel.disabled = false;
+      $("signOut").disabled = false;
+      setDocumentsBusy(false);
+      done();
     }
   }
 
   // ---------- views ----------
 
+  function clearSignedIn() {
+    docs = null;
+    dueItems = null;
+    dueRequest = undefined;
+    uploadButton = undefined;
+    $("whoEmail").textContent = "";
+    $("remTo").textContent = "";
+    $("fwdFrom").textContent = "your sign-in address";
+    $("dueEmpty").hidden = true;
+    $("dueRetry").hidden = true;
+    $("dueMeta").textContent = "";
+    $("due").replaceChildren();
+    $("docsRetry").hidden = true;
+    $("usage").textContent = "";
+    $("usageTrack").hidden = true;
+    $("docs").replaceChildren();
+    $("answer").replaceChildren();
+    $("q").value = "";
+    $("file").value = "";
+    $("delActions").replaceChildren();
+    for (const id of ["dueNote", "dueActionNote", "docsNote", "docsState", "remNote", "askNote", "askResult", "askAvailability", "delNote", "signoutNote"]) {
+      say(id, "");
+    }
+  }
+
+  function leaveSession(message, bad = false) {
+    session.abort();
+    session = undefined;
+    me = null;
+    clearSignedIn();
+    render();
+    say("landingNote", message, bad);
+    (bad ? $("openSignin") : document.querySelector(".mark")).focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
   function render() {
     const signedIn = Boolean(me && me.signed_in);
+    const view = $(signedIn ? "inView" : "outView");
+    const entering = view.hidden;
+    $("startView").hidden = true;
     $("outView").hidden = signedIn;
+    $("landingNav").hidden = signedIn;
     $("inView").hidden = !signedIn;
     $("who").hidden = !signedIn;
+    document.querySelector(".wrap").classList.toggle("signed-in", signedIn);
+    document.querySelector(".wrap").classList.toggle("signed-out", !signedIn);
+    if (entering) enter(view, .96);
     if (!signedIn) {
-      $("codeForm").hidden = true;
-      $("emailForm").hidden = false;
+      $("code").value = "";
+      showCodeForm(false);
+      if (entering) settleLandingPaper();
       return;
     }
     $("whoEmail").textContent = me.email;
@@ -852,27 +1638,52 @@ h1 {
     say("delNote", "");
   }
 
-  async function load() {
+  async function load(afterSignIn = false) {
+    const retry = !$("startRetry").hidden;
+    const moveFocus = afterSignIn || (retry && $("startRetry") === document.activeElement);
+    const done = retry ? busy($("startRetry"), "Retrying…") : null;
+    say("startNote", "Loading roost…");
+    if (afterSignIn) say("signinNote", "Opening your roost…");
     try {
       me = await api("GET", "/api/me");
     } catch (err) {
-      me = null;
-      render();
-      say("signinNote", err.message, true);
+      if (signin.open) await closeSignin();
+      $("outView").hidden = true;
+      $("landingNav").hidden = true;
+      reveal("startView");
+      showError("startNote", err, "Couldn't open roost. ");
+      reveal("startRetry");
+      if (afterSignIn) $("startRetry").focus();
       return;
+    } finally {
+      done?.();
     }
+    $("startRetry").hidden = true;
+    say("signinNote", "");
+    say("landingNote", "");
+    if (me.signed_in && signin.open) await closeSignin();
     render();
     if (me.signed_in) {
-      await refreshDocs().catch((err) => say("docsNote", err.message, true));
-      await refreshDue();
+      session = new AbortController();
+      if (moveFocus) $("dueTitle").focus();
+      refreshDocs();
+      refreshDue();
     } else {
       const params = new URLSearchParams(location.search);
-      if (params.get("signin") === "expired") say("signinNote", "That sign-in link has expired or was already used. Ask for a new code below.", true);
-      if (me.full) say("signinNote", "roost is full right now. It's a small demo with room for 40 people.", true);
+      if (afterSignIn) {
+        say(signin.open ? "signinNote" : "landingNote", "Sign-in didn’t finish. Request a new code and try again.", true);
+      } else if (params.get("signin") === "expired") {
+        say("landingNote", "That sign-in link has expired or was already used. Sign in to request a new code.", true);
+      } else if (me.full) {
+        say("landingNote", "roost is full right now. It's a small demo with room for 40 people.", true);
+      }
+      if (moveFocus) (signin.open ? $("email") : $("openSignin")).focus();
     }
-    if (location.search) history.replaceState(null, "", "/");
+    if (location.search) history.replaceState(null, "", "/" + location.hash);
   }
 
+  $("startRetry").addEventListener("click", () => load());
+  showExample(exampleChoices[0]);
   load();
 })();
 </script>
