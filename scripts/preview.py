@@ -1,6 +1,6 @@
 """Local preview of the web page, before deploying it.
 
-Serves web/index.html and web/assets/ from this working copy, and forwards the
+Serves the HTML pages and web/assets/ from this working copy, and forwards the
 API calls (/api/*, /auth, /internal/*, /healthz) to the live Sprite, because
 Box, Pinecone and AgentMail are only reachable from inside the Sprite. The page
 you see is local; the data is real. Cookies and redirects are passed through so
@@ -22,9 +22,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent / "web"
 UPSTREAM = os.environ.get("ROOST_URL", "https://roost-b6xbd.sprites.app").rstrip("/")
 PORT = int(os.environ.get("PORT", "8765"))
-API = ("/api/", "/auth", "/internal/", "/healthz")
 FORWARD = {"x-roost-token", "x-requested-with", "x-filename", "content-type", "cookie"}
-TYPES = {".html": "text/html; charset=utf-8", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"}
+TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".woff2": "font/woff2",
+    ".txt": "text/plain; charset=utf-8",
+}
+
+
+def _upstream_path(path):
+    return path in ("/api", "/internal", "/auth", "/healthz") or path.startswith(("/api/", "/internal/"))
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -73,15 +81,18 @@ class Preview(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.partition("?")[0]
-        if path.startswith(API):
+        if _upstream_path(path):
             return self._forward()
-        local = ROOT / ("index.html" if path == "/" else path.lstrip("/"))
-        if local.resolve().is_relative_to(ROOT) and local.is_file():  # no path escapes
-            return self._reply(200, local.read_bytes(), TYPES.get(local.suffix, "application/octet-stream"))
-        self._reply(404, b'{"error": "not found"}', "application/json")
+        if path in ("/", "/index.html") or path.startswith("/assets/"):
+            local = ROOT / ("index.html" if path == "/" else path.lstrip("/"))
+            if local.resolve().is_relative_to(ROOT) and local.is_file():  # no path escapes
+                return self._reply(200, local.read_bytes(), TYPES.get(local.suffix, "application/octet-stream"))
+        if path == "/assets" or path.startswith("/assets/"):
+            return self._reply(404, b'{"error": "not found"}', "application/json")
+        self._reply(404, (ROOT / "404.html").read_bytes(), TYPES[".html"])
 
     def do_POST(self):
-        if self.path.partition("?")[0].startswith(API):
+        if _upstream_path(self.path.partition("?")[0]):
             return self._forward()
         self._reply(404, b'{"error": "not found"}', "application/json")
 

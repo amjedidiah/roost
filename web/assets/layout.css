@@ -1,0 +1,8 @@
+.wrap {
+  width: min(100% - 40px, 680px);
+  margin-inline: auto;
+}
+
+@media (min-width: 1000px) {
+  .wrap { width: min(100% - 64px, 1184px); }
+}

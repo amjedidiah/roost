@@ -164,8 +164,8 @@ credential.
       manual dispatch (`gh workflow run daily.yml`). Done Nov 26 (`0ff3de8`, run 45828241884): green,
       steps ran with `-o pipefail`, log "3 users synced" and `{'sent': 2, 'nothing due': 1}`. The 2 sends
       were real reminders to users who signed up that morning (one per day, so the next 06:00 run still sends)
-- [ ] HTML 404 for unknown page paths (today `/foo` shows raw `{"error": "Not found."}`); `/api/*` and
-      `/internal/*` stay JSON. Dark design, link home. Local preview for the owner before deploy
+- [x] HTML 404 for unknown page paths. Dark design with a link home. API and internal routes
+      keep their JSON errors. Preview the page locally before deploying.
 
 ## Phase 6 — "Never miss what's due", multi-user (Nov 25 → Nov 28)
 

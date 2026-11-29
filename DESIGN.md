@@ -1,6 +1,6 @@
 ---
 name: roost
-description: Never miss what your documents say is due. A dark, phone-first workspace with a wider two-column layout on desktop.
+description: Never miss what your documents say is due. A dark, phone-first workspace with the same views on desktop.
 colors:
   night: "#111111"
   card: "#1b1b1b"
@@ -25,6 +25,18 @@ typography:
   section:
     fontFamily: "Schibsted Grotesk, Helvetica Neue, Helvetica, Arial, sans-serif"
     fontSize: "24px"
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: "-0.02em"
+  agenda-title:
+    fontFamily: "Schibsted Grotesk, Helvetica Neue, Helvetica, Arial, sans-serif"
+    fontSize: "28px"
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: "-0.02em"
+  agenda-title-wide:
+    fontFamily: "Schibsted Grotesk, Helvetica Neue, Helvetica, Arial, sans-serif"
+    fontSize: "32px"
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "-0.02em"
@@ -152,7 +164,7 @@ The page is phone first. On wide screens, signed-in users can see upcoming dates
 Restrained: neutrals carry the page; yellow marks one line and a soft red marks lateness and destructive actions.
 
 ### Primary
-- **Highlighter Yellow** (`signal`, #ffd60a): behind the text of the first upcoming item in Coming up, and behind the to-do in an answer. Also the text caret colour. Never on buttons, links or badges.
+- **Highlighter Yellow** (`signal`, #ffd60a): behind the next due-date label in Coming up, and behind the to-do in an answer. Also the text caret colour. Buttons and links use neutral colours.
 
 ### Neutral
 - **Night** (`night`, #111111): the page ground; the text colour on the primary button and on the yellow highlight; the inside of input fields.
@@ -197,11 +209,13 @@ Restrained: neutrals carry the page; yellow marks one line and a soft red marks 
 
 ## Layout
 
-The single column is 680px at most with a 20px side gutter. A 4px-based spacing scale (4, 8, 12, 16, 24, 32, 48, 64) runs the page. Sections are 48px apart and cards in a list are 8px apart.
+The landing page, dashboard and 404 page share a container up to 680px wide with at least 20px of space on each side. At 1000px and up, the container is up to 1184px wide with at least 32px on each side. A 4px-based spacing scale (4, 8, 12, 16, 24, 32, 48, 64) runs the page. Sections are 48px apart and cards in a list are 8px apart.
 
 - **Signed out.** The slim sticky header keeps How it works and Sign in in view while scrolling. In-page links land below the header. The hero pairs the headline and Try roost button with an interactive example. Visitors can switch between a fictional lease and electricity bill to see the document excerpt and its plain-language reminder. The Powered by row uses provider logos sized for the dark background. The hero stacks on phones and sits side by side from 1000px wide. The steps, roadmap and footer follow. Sign in and Try roost open the same dialog with the email form and demo notice.
-- **Signed in:** top bar (mark, email, Sign out), then Coming up (grouped Overdue / This week / Later), Your documents (usage, drop zone, forward-by-email line, list), Reminders, Ask about your documents, Your account, footer.
-- **Signed in at 1000px and up.** Coming up sits in the wider left column. The other sections stack in the right column. The layout is at most 1184px wide, with a 48px gap between columns.
+- **Signed in.** The roost mark, email and Sign out stay pinned at the top. The four workspace tabs sit just below that row on desktop. Below 640px, they sit in a fixed bottom bar with an icon and label for each tab. Coming up shows the agenda. Documents shows usage, forwarding instructions and the file list. Ask shows the question form and answer. Settings groups email reminders and account controls.
+- **Add a document.** The Add a document buttons in Documents and the empty agenda open the device's file picker. On desktop, users can also drop a file into the upload area in Documents. Upload progress and results appear inline.
+- **Loading.** Skeletons mark pending content and actions. Controls keep their original labels, and screen readers receive the loading status. Skeletons stay still when reduced motion is enabled.
+- **Footer.** The footer sits at the bottom of short views and follows the content on longer ones. On phones it clears the bottom navigation.
 - **Phones (480px and down):** form rows stack (field above a full-width button), the date column narrows to 52px.
 
 The roadmap is a vertical timeline with Next and Later milestones. Each milestone has a phase label and a short description.
@@ -230,7 +244,7 @@ Soft corners on a fixed scale: 20px for big cards, 14px for list rows, 10px for 
 - **Switch:** 52×32 track with a 44px hit area; off is raised with a muted knob, on is text with a night knob. It is a `button` with `role="switch"` and `aria-checked`.
 
 ### Due item (signature component)
-A card row: a date block (month, day number, weekday) on the left; on the right the exact line from the document in 700, then tags: when it is due ("Due in 6 days", "Overdue by 2 days"), urgency (square mark plus Urgent / Soon / Can wait), the next step (Do it now / Chase it up / Plan it in), and the file it came from. The first upcoming item carries the yellow highlight; an overdue item's date block has a danger outline.
+An agenda row has a compact date block on the left. On the right it shows the exact line from the document, when it is due, urgency, the next step and the source file. Dividers separate items. The next upcoming item has a card background and a yellow due-date label. An overdue date block has a danger outline.
 
 ### Urgency mark
 An 11px square: filled for Urgent, bottom half filled for Soon, open for Can wait. Always next to the word.

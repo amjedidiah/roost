@@ -2,6 +2,7 @@
 
 Routes
   Page        GET /, GET /assets/*, GET /healthz
+              Missing page paths return an HTML 404
   Sign-in     POST /api/auth/start, POST /api/auth/verify, GET /auth?t=, POST /api/auth/signout
   Signed in   GET /api/me, /api/documents, /api/due, /api/ask
               POST /api/upload, /api/samples, /api/documents/<id>/delete, /api/sync,
@@ -40,7 +41,10 @@ MAX_JSON = 8 * 1024
 TEST_SENDS_PER_DAY = 3
 COOKIE = "roost_session"
 WEB = Path(__file__).resolve().parent / "web"
-ASSETS = {"/assets/schibsted-grotesk.woff2": ("schibsted-grotesk.woff2", "font/woff2")}
+ASSETS = {
+    "/assets/schibsted-grotesk.woff2": ("schibsted-grotesk.woff2", "font/woff2", "public, max-age=604800, immutable"),
+    "/assets/layout.css": ("layout.css", "text/css; charset=utf-8", "no-cache"),
+}
 PAGE_CSP = ("default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
             "font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; "
             "form-action 'self'; frame-ancestors 'none'")
@@ -52,6 +56,10 @@ send_mail = mail.send
 make_inbox = inbox.AgentMailInbox
 
 DELETE_PATH = re.compile(r"^/api/documents/(\d{1,20})/delete$")
+
+
+def _is_page_path(path):
+    return path.lstrip("/").partition("/")[0] not in ("api", "internal", "assets")
 
 
 def signin_email(code, token):
@@ -177,9 +185,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/healthz":
             self._send(200, "ok\n")
         elif path in ASSETS:
-            name, content_type = ASSETS[path]
+            name, content_type, cache_control = ASSETS[path]
             self._send(200, (WEB / "assets" / name).read_bytes(), content_type,
-                       {"Cache-Control": "public, max-age=604800, immutable"})
+                       {"Cache-Control": cache_control})
         elif path == "/auth":
             self._auth_link()
         elif path == "/api/me":
@@ -200,6 +208,8 @@ class Handler(BaseHTTPRequestHandler):
                 question = self._query().get("q", [""])[0].strip()
                 if self._question_ok(question):
                     self._guarded(lambda: userspace.ask(uid, question, make_nest))
+        elif _is_page_path(path):
+            self._missing_page()
         else:
             self._error(404, "Not found.")
 
@@ -207,12 +217,21 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.partition("?")[0]
         if path in ("/", "/healthz") or path in ASSETS:
             self.do_GET()
+        elif path != "/auth" and _is_page_path(path):
+            self._missing_page()
         else:
             self._send(405, "", headers={"Allow": "GET"})
 
-    def _page(self):
+    def _missing_page(self):
+        try:
+            self._page("404.html", 404)
+        except FileNotFoundError:
+            # An API-only deploy may precede the first upload of this page.
+            self._error(404, "Not found.")
+
+    def _page(self, name="index.html", status=200):
         # Read per request so a pushed page shows up without a restart.
-        self._send(200, (WEB / "index.html").read_bytes(), "text/html; charset=utf-8", {
+        self._send(status, (WEB / name).read_bytes(), "text/html; charset=utf-8", {
             "Cache-Control": "no-cache",
             "Content-Security-Policy": PAGE_CSP,
             "Referrer-Policy": "no-referrer",

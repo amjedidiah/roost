@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#111111">
 <link rel="preload" href="/assets/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111111'/%3E%3Crect x='6' y='18' width='20' height='6' rx='1' fill='%23ffd60a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/assets/layout.css">
 <style>
 @font-face {
   font-family: "Schibsted Grotesk";
@@ -35,7 +36,7 @@
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
   --r-sm: 10px; --r-md: 14px; --r-lg: 20px;
   --ease: cubic-bezier(.16, 1, .3, 1);
-  --landing-header-top-padding: calc(var(--s2) + env(safe-area-inset-top, 0px));
+  --header-top-padding: calc(var(--s2) + env(safe-area-inset-top, 0px));
   color-scheme: dark;
 }
 
@@ -60,7 +61,11 @@ button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
 
-.wrap { width: min(100% - 40px, 680px); margin-inline: auto; }
+.wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
 
 /* ---------- shared controls ---------- */
 
@@ -130,26 +135,53 @@ button { cursor: pointer; }
 .note + .pill { margin-top: var(--s3); }
 .link:disabled, .switch:disabled { opacity: .65; cursor: default; }
 
+.note[data-loading] {
+  --skeleton-fill: var(--line);
+  position: relative;
+  display: grid;
+  gap: var(--s2);
+}
+.note[data-loading]::before, .note[data-loading]:not([data-loading="line"])::after {
+  content: "";
+  width: min(100%, 12rem);
+  height: 12px;
+  border-radius: var(--r-sm);
+  background: var(--skeleton-fill);
+}
+.note[data-loading="content"] {
+  padding: var(--s5);
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+.note[data-loading="page"] { padding-block: var(--s5); }
+.note[data-loading="page"]::before { width: min(82%, 22rem); height: 28px; }
+.note[data-loading="content"]::before { width: min(84%, 25rem); height: 16px; }
+.note[data-loading="page"]::after, .note[data-loading="content"]::after { width: min(62%, 15rem); }
+
 /* ---------- top bar ---------- */
 
 .top { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding-block: var(--s5); }
 .mark { display: inline-block; padding-block: 6px; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
-.signed-out > .top {
+.wrap:is(.signed-out, .signed-in) > .site-header {
   position: sticky;
   top: 0;
   z-index: 5;
-  padding-block: var(--landing-header-top-padding) var(--s2);
-  border-bottom: 1px solid var(--line);
   background: var(--night);
 }
-.signed-out > .top .mark { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; }
-html:has(.wrap.signed-out) { scroll-padding-top: calc(44px + var(--landing-header-top-padding) + var(--s2) + 1px); }
+.wrap:is(.signed-out, .signed-in) .top {
+  padding-block: var(--header-top-padding) var(--s2);
+  border-bottom: 1px solid var(--line);
+}
+.wrap:is(.signed-out, .signed-in) .mark { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; }
+html:has(.wrap:is(.signed-out, .signed-in)) { scroll-padding-top: var(--header-height); }
 .landing-nav { display: flex; align-items: center; gap: var(--s4); font-size: 14px; }
 .landing-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); text-decoration: none; transition: color .18s var(--ease); }
 .landing-nav a:hover { color: var(--text); text-decoration: underline; }
 .who { display: flex; align-items: center; gap: var(--s3); min-width: 0; font-size: 14px; }
 .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
-.top-note { margin-top: 0; text-align: end; }
+.who .pill { flex-shrink: 0; }
+.top-note:not(:empty) { margin: 0; padding-block: var(--s2); text-align: end; }
+.top-note[data-loading] { justify-items: end; }
 
 /* ---------- signed out ---------- */
 
@@ -258,7 +290,7 @@ h1 {
 }
 .roadmap .roadmap-phase { margin: 0; font-size: 14px; }
 
-.signin {
+.dialog {
   width: min(100% - 32px, 560px);
   max-width: none;
   max-height: calc(100% - 32px);
@@ -267,10 +299,10 @@ h1 {
   color: var(--text);
   overscroll-behavior: contain;
 }
-.signin::backdrop { background: var(--night); opacity: .82; }
-html:has(.signin[open]) { overflow: hidden; }
-.signin-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
-.signin h2 { margin: 0; font-size: 20px; }
+.dialog::backdrop { background: var(--night); opacity: .82; }
+html:has(.dialog[open]) { overflow: hidden; }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
+.dialog h2 { margin: 0; font-size: 20px; }
 .signin form > p { margin: var(--s1) 0 var(--s4); color: var(--muted); font-size: 15px; }
 .row { display: flex; gap: var(--s2); }
 .row .field { flex: 1; }
@@ -282,32 +314,88 @@ html:has(.signin[open]) { overflow: hidden; }
 
 /* ---------- signed in ---------- */
 
-.section { margin-top: var(--s7); }
 #inView { margin-top: var(--s5); }
-.due-section { margin-top: 0; }
+.signed-in > .foot { padding-bottom: var(--s5); }
+.workspace-nav {
+  display: flex;
+  gap: var(--s2);
+  padding-block: var(--s2);
+  border-bottom: 1px solid var(--line);
+}
+.workspace-tab {
+  min-height: 44px;
+  min-width: 0;
+  padding: 0 var(--s4);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  transition: background-color .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease);
+}
+.workspace-icon { display: none; }
+@media (hover: hover) {
+  .workspace-tab:hover { color: var(--text); }
+}
+.workspace-tab[aria-pressed="true"] { border-color: var(--line); background: var(--card); color: var(--text); }
+.settings > .section + .section { margin-top: var(--s6); }
 .section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s4); }
 .section-head h2 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+.due-section .section-head h2 { font-size: 28px; }
 .section-head .meta { font-size: 14px; color: var(--muted); }
+@media (width < 640px) {
+  .workspace-nav {
+    position: fixed;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s1);
+    padding-top: var(--s1);
+    padding-right: max(var(--s2), env(safe-area-inset-right, 0px));
+    padding-bottom: calc(var(--s1) + env(safe-area-inset-bottom, 0px));
+    padding-left: max(var(--s2), env(safe-area-inset-left, 0px));
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
+    background: var(--night);
+  }
+  .workspace-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 52px;
+    padding: var(--s1);
+    font-size: .75rem;
+    line-height: 1.2;
+  }
+  .workspace-icon { display: block; flex-shrink: 0; }
+  .workspace-tab[aria-pressed="true"] { border-color: transparent; }
+  html:has(.wrap.signed-in) { scroll-padding-bottom: calc(var(--workspace-nav-height, 0px) + var(--s2)); }
+  .signed-in > .foot { padding-bottom: calc(var(--s4) + var(--workspace-nav-height, 0px)); }
+}
 
 .group-title { margin: var(--s5) 0 var(--s2); font-size: 14px; font-weight: 400; color: var(--muted); }
 .group-title:first-child { margin-top: 0; }
 
-.items { display: grid; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.items { display: grid; margin: 0; padding: 0; list-style: none; }
 
 .item {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
-  gap: var(--s4);
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: var(--s3);
   align-items: start;
-  padding: var(--s4);
-  border-radius: var(--r-md);
-  background: var(--card);
+  padding: var(--s3);
+  border-bottom: 1px solid var(--line);
 }
+.item:last-child { border-bottom-color: transparent; }
+.item.next-due { border-bottom-color: transparent; border-radius: var(--r-md); background: var(--card); }
 
 .date {
   display: grid;
   justify-items: center;
-  padding: var(--s2) 0;
+  padding: var(--s1) 0;
   border-radius: var(--r-sm);
   background: var(--raised);
   line-height: 1.1;
@@ -329,6 +417,7 @@ html:has(.signin[open]) { overflow: hidden; }
   border-radius: 4px;
 }
 .tags { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin-top: var(--s2); font-size: 14px; color: var(--muted); }
+.tags mark { padding: 0 .25em; border-radius: 4px; background: var(--signal); color: var(--night); font-weight: 700; }
 .tags .urgent { color: var(--text); }
 .tags .late { color: var(--danger); }
 .tag-urgency { display: inline-flex; align-items: center; gap: 6px; }
@@ -336,6 +425,7 @@ html:has(.signin[open]) { overflow: hidden; }
 .empty { display: grid; gap: var(--s3); justify-items: start; }
 .empty h3 { margin: 0; font-size: 20px; }
 .empty p { margin: 0; color: var(--muted); }
+.empty .note[data-loading] { justify-self: stretch; }
 .empty .row { flex-wrap: wrap; }
 .empty .row .pill { min-height: 52px; }
 
@@ -348,7 +438,7 @@ html:has(.signin[open]) { overflow: hidden; }
   justify-items: center;
   gap: var(--s2);
   margin-top: var(--s4);
-  padding: var(--s6) var(--s5);
+  padding: var(--s5);
   border: 1px dashed var(--line);
   border-radius: var(--r-lg);
   text-align: center;
@@ -359,10 +449,22 @@ html:has(.signin[open]) { overflow: hidden; }
 .drop p { margin: 0; font-size: 14px; color: var(--muted); }
 .forward { margin: var(--s3) 0 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 .forward b { color: var(--text); font-weight: 400; user-select: all; overflow-wrap: anywhere; }
+.forward-help { margin-top: var(--s3); }
+.forward-help summary { min-height: 44px; padding-block: var(--s3); color: var(--text); cursor: pointer; }
+.forward-help .forward { margin-top: 0; padding-bottom: var(--s3); }
 
-.docs { display: grid; gap: var(--s2); margin: var(--s4) 0 0; padding: 0; list-style: none; }
+.docs { display: grid; margin: var(--s4) 0 0; padding: 0; list-style: none; }
 .docs:empty { margin-top: 0; }
-.doc { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s4); padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--card); }
+.doc {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--s4);
+  padding: var(--s3);
+  border-bottom: 1px solid var(--line);
+}
+.doc:last-child { border-bottom-color: transparent; }
+.doc:has(.note:not(:empty)) { border-bottom-color: transparent; border-radius: var(--r-md); background: var(--card); }
 .doc > .note { grid-column: 1 / -1; }
 .doc-name { min-width: 0; }
 .doc-name b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
@@ -417,23 +519,25 @@ html:has(.signin[open]) { overflow: hidden; }
 .quote .lead { font-weight: 700; }
 .item, .answer, .note, .toggle { overflow-wrap: anywhere; }
 
-.foot { padding-block: var(--s8) var(--s7); font-size: 14px; color: var(--muted); }
+.foot { margin-top: auto; padding-block: var(--s8) var(--s7); font-size: 14px; color: var(--muted); }
 .foot p { margin: 0; max-width: 56ch; }
 .foot p + p { margin-top: var(--s2); }
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
+  .note[data-loading]::before, .note[data-loading]::after { animation: skeleton-pulse 1.6s ease-in-out 3; }
+  @keyframes skeleton-pulse { 50% { opacity: .55; } }
   .sample-scene { transition: opacity .34s ease-in-out, visibility .34s linear, translate .34s var(--ease); translate: 0 7px; }
   .sample-scene[aria-hidden="false"] { translate: 0 0; }
-  .signin[open] { animation: signin-appear .24s var(--ease) both; }
-  .signin[open]::backdrop { animation: backdrop-appear .24s ease-out; }
-  .signin.closing::backdrop { animation: none; opacity: 0; transition: opacity .14s ease-out; }
-  @keyframes signin-appear { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0; } }
+  .dialog[open] { animation: dialog-appear .24s var(--ease) both; }
+  .dialog[open]::backdrop { animation: backdrop-appear .24s ease-out; }
+  .dialog.closing::backdrop { animation: none; opacity: 0; transition: opacity .14s ease-out; }
+  @keyframes dialog-appear { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0; } }
   @keyframes backdrop-appear { from { opacity: 0; } to { opacity: .82; } }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn, .pill, .link, .field, .landing-nav a, .ask, .drop, .bar i, .switch, .switch::after { transition: none; }
+  .btn, .pill, .link, .field, .landing-nav a, .workspace-tab, .ask, .drop, .bar i, .switch, .switch::after { transition: none; }
   .btn:active, .pill:active, .link:active { transform: none; }
 }
 
@@ -447,12 +551,10 @@ html:has(.signin[open]) { overflow: hidden; }
 }
 
 @media (min-width: 1000px) {
-  .wrap.signed-in, .wrap.signed-out { width: min(100% - 64px, 1184px); }
   .hero { grid-template-columns: minmax(0, .94fr) minmax(0, 1fr); gap: var(--s7); align-items: center; padding-block: var(--s7) var(--s8); }
   .hero h1 { font-size: clamp(40px, 5vw, 64px); }
   .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #inView { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s7); }
-  .tools > .section:first-child { margin-top: 0; }
+  .due-section .section-head h2 { font-size: 32px; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -470,22 +572,52 @@ html:has(.signin[open]) { overflow: hidden; }
 <body>
 
 <div class="wrap">
-  <header class="top">
-    <a class="mark" href="/">roost</a>
-    <nav class="landing-nav" id="landingNav" aria-label="Main" hidden>
-      <a href="#how-it-works">How it works</a>
-      <button class="pill" id="openSignin" type="button" aria-haspopup="dialog" aria-controls="signin">Sign in</button>
-    </nav>
-    <div class="who" id="who" hidden>
-      <span id="whoEmail"></span>
-      <button class="pill" id="signOut" type="button">Sign out</button>
+  <header class="site-header" id="siteHeader">
+    <div class="top">
+      <a class="mark" href="/">roost</a>
+      <nav class="landing-nav" id="landingNav" aria-label="Main" hidden>
+        <a href="#how-it-works">How it works</a>
+        <button class="pill" id="openSignin" type="button" aria-haspopup="dialog" aria-controls="signin">Sign in</button>
+      </nav>
+      <div class="who" id="who" hidden>
+        <span id="whoEmail"></span>
+        <button class="pill" id="signOut" type="button">Sign out</button>
+      </div>
     </div>
+    <p class="note top-note" id="signoutNote" role="status"></p>
+    <nav class="workspace-nav" id="workspaceNav" aria-label="Workspace" hidden>
+      <button class="workspace-tab" type="button" data-workspace-target="upcoming" aria-controls="workspaceAgenda" aria-pressed="true">
+        <svg class="workspace-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="5" width="17" height="16" rx="2"></rect>
+          <path d="M8 3v4m8-4v4M4 10h16m-12 4h.01m4 0h.01m4 0h.01M8 17h.01m4 0h.01"></path>
+        </svg>
+        Coming up
+      </button>
+      <button class="workspace-tab" type="button" data-workspace-target="documents" aria-controls="workspaceDocuments" aria-pressed="false">
+        <svg class="workspace-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm7 0v5h5M9 12h6m-6 4h6"></path>
+        </svg>
+        Documents
+      </button>
+      <button class="workspace-tab" type="button" data-workspace-target="ask" aria-controls="workspaceAsk" aria-pressed="false">
+        <svg class="workspace-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.5-4A8.5 8.5 0 1 1 21 11.5Z"></path>
+          <path d="M10 9.5a2 2 0 1 1 3.5 1.3c-.7.7-1.5 1.3-1.5 2.2m0 3h.01"></path>
+        </svg>
+        Ask
+      </button>
+      <button class="workspace-tab" type="button" data-workspace-target="settings" aria-controls="workspaceSettings" aria-pressed="false">
+        <svg class="workspace-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6h6m4 0h6m-8-2v4m-8 4h10m4 0h2m-4-2v4M4 18h2m4 0h10m-12-2v4"></path>
+        </svg>
+        Settings
+      </button>
+    </nav>
   </header>
-  <p class="note top-note" id="signoutNote" role="status"></p>
 
   <main id="startView">
     <h1 class="sr-only">roost</h1>
-    <p class="note" id="startNote" role="status">Loading roost…</p>
+    <p class="note" id="startNote" role="status" data-loading="page"><span class="sr-only">Loading roost…</span></p>
     <button class="pill" id="startRetry" type="button" hidden>Try again</button>
     <noscript><p>Turn on JavaScript to use roost.</p></noscript>
   </main>
@@ -603,8 +735,8 @@ html:has(.signin[open]) { overflow: hidden; }
       </ol>
     </section>
 
-    <dialog class="card signin" id="signin" aria-labelledby="signinTitle">
-      <div class="signin-head">
+    <dialog class="card dialog signin" id="signin" aria-labelledby="signinTitle">
+      <div class="dialog-head">
         <h2 id="signinTitle">Sign in with your email</h2>
         <button class="pill" id="closeSignin" type="button">Close</button>
       </div>
@@ -632,9 +764,9 @@ html:has(.signin[open]) { overflow: hidden; }
   </main>
 
   <!-- ===================== signed in ===================== -->
-  <main id="inView" hidden>
+  <main id="inView" data-workspace="upcoming" hidden>
     <h1 class="sr-only">Your roost: what's due, your documents and reminders</h1>
-    <section class="section due-section" aria-labelledby="dueTitle">
+    <section class="section due-section" id="workspaceAgenda" aria-labelledby="dueTitle">
       <div class="section-head">
         <h2 id="dueTitle" tabindex="-1">Coming up</h2>
         <span class="meta" id="dueMeta" role="status"></span>
@@ -653,28 +785,43 @@ html:has(.signin[open]) { overflow: hidden; }
       <div id="due"></div>
     </section>
 
-    <div class="tools">
-      <section class="section" aria-labelledby="docsTitle">
-        <div class="section-head">
-          <h2 id="docsTitle" tabindex="-1">Your documents</h2>
-          <button class="pill" id="syncBtn" type="button" data-doc-action>Check for changes</button>
-        </div>
-        <div class="usage" id="usage"></div>
-        <div class="bar" id="usageTrack" aria-hidden="true" hidden><i id="usageBar"></i></div>
-        <div class="drop" id="drop">
-          <button class="btn" id="addBtn" type="button" data-doc-action>Add a document</button>
-          <p id="dropHint">or drop a file here</p>
-          <input id="file" type="file" data-doc-action hidden>
-        </div>
-        <p class="note" id="docsNote" role="status"></p>
-        <p class="forward">Got a bill by email? Forward it to <b>roost-nest@agentmail.to</b> from <span id="fwdFrom">your sign-in address</span>. roost reads the email's text when it next checks for changes, or each morning. Attachments can't be read, so upload those here.</p>
-        <p class="note muted" id="docsState" role="status"></p>
-        <button class="pill" id="docsRetry" type="button" data-doc-action hidden>Retry loading documents</button>
-        <ul class="docs" id="docs"></ul>
-      </section>
+    <section class="section" id="workspaceDocuments" aria-labelledby="docsTitle" hidden>
+      <div class="section-head">
+        <h2 id="docsTitle" tabindex="-1">Your documents</h2>
+        <button class="pill" id="syncBtn" type="button" data-doc-action>Check for changes</button>
+      </div>
+      <div class="usage" id="usage"></div>
+      <div class="bar" id="usageTrack" aria-hidden="true" hidden><i id="usageBar"></i></div>
+      <div class="drop" id="drop">
+        <button class="btn" id="addBtn" type="button" data-doc-action>Add a document</button>
+        <p id="dropHint">or drop a file here</p>
+        <input id="file" type="file" data-doc-action hidden>
+      </div>
+      <p class="note" id="docsNote" role="status"></p>
+      <details class="forward-help" id="forwardHelp">
+        <summary>Forward a document by email</summary>
+        <p class="forward">Forward it to <b>roost-nest@agentmail.to</b> from <span id="fwdFrom">your sign-in address</span>. roost reads the email's text when it next checks for changes, or each morning. Attachments can't be read, so upload those here.</p>
+      </details>
+      <p class="note muted" id="docsState" role="status"></p>
+      <button class="pill" id="docsRetry" type="button" data-doc-action hidden>Retry loading documents</button>
+      <ul class="docs" id="docs"></ul>
+    </section>
 
+    <section class="section" id="workspaceAsk" aria-labelledby="askTitle" hidden>
+      <div class="section-head"><h2 id="askTitle" tabindex="-1">Ask about your documents</h2></div>
+      <form class="ask" id="askForm" role="search">
+        <textarea id="q" rows="1" placeholder="When does my car insurance renew?" aria-label="Your question" maxlength="500" enterkeyhint="go"></textarea>
+        <button class="btn" id="askBtn" type="submit">Ask</button>
+      </form>
+      <p class="note muted" id="askAvailability" role="status"></p>
+      <p class="note" id="askNote" role="status" aria-live="polite"></p>
+      <p class="sr-only" id="askResult" role="status"></p>
+      <div id="answer"></div>
+    </section>
+
+    <div class="settings" id="workspaceSettings" hidden>
       <section class="section" aria-labelledby="remTitle">
-        <div class="section-head"><h2 id="remTitle">Reminders</h2></div>
+        <div class="section-head"><h2 id="remTitle" tabindex="-1">Reminders</h2></div>
         <div class="card">
           <div class="toggle">
             <div><b>Email me what's due</b><span id="remTo"></span></div>
@@ -687,22 +834,9 @@ html:has(.signin[open]) { overflow: hidden; }
         </div>
       </section>
 
-      <section class="section" aria-labelledby="askTitle">
-        <div class="section-head"><h2 id="askTitle">Ask about your documents</h2></div>
-        <form class="ask" id="askForm" role="search">
-          <textarea id="q" rows="1" placeholder="When does my car insurance renew?" aria-label="Your question" maxlength="500" enterkeyhint="go"></textarea>
-          <button class="btn" id="askBtn" type="submit">Ask</button>
-        </form>
-        <p class="note muted" id="askAvailability" role="status"></p>
-        <p class="note" id="askNote" role="status" aria-live="polite"></p>
-        <p class="sr-only" id="askResult" role="status"></p>
-        <div id="answer"></div>
-      </section>
-
       <section class="section" aria-labelledby="accTitle">
         <div class="section-head"><h2 id="accTitle">Your account</h2></div>
         <div class="card account">
-          <b>Delete my account</b>
           <p>Removes your account and empties every document you added. You can't undo this.</p>
           <div class="reminder-actions" id="delActions"></div>
           <p class="note" id="delNote" role="status" aria-live="polite"></p>
@@ -815,10 +949,19 @@ html:has(.signin[open]) { overflow: hidden; }
   function say(target, text, bad) {
     const node = typeof target === "string" ? $(target) : target;
     const message = text || "";
-    if (node.textContent === message && node.classList.contains("bad") === Boolean(bad)) return;
+    if (!node.dataset.loading && node.textContent === message && node.classList.contains("bad") === Boolean(bad)) return;
+    delete node.dataset.loading;
     node.textContent = message;
     node.classList.toggle("bad", Boolean(bad));
     if (message && !node.classList.contains("sr-only")) enter(node);
+  }
+
+  function showLoading(target, message, layout = "line") {
+    const node = typeof target === "string" ? $(target) : target;
+    if (node.dataset.loading === layout && node.textContent === message) return;
+    node.classList.remove("bad");
+    node.dataset.loading = layout;
+    node.replaceChildren(el("span", { class: "sr-only" }, message));
   }
 
   function showError(target, err, prefix = "") {
@@ -855,14 +998,13 @@ html:has(.signin[open]) { overflow: hidden; }
     return data;
   }
 
-  function busy(button, text) {
-    const label = button.textContent;
+  function busy(button) {
     const wasFocused = button === document.activeElement;
     button.disabled = true;
-    button.textContent = text;
+    button.setAttribute("aria-busy", "true");
     return () => {
       button.disabled = false;
-      button.textContent = label;
+      button.removeAttribute("aria-busy");
       if (wasFocused && document.activeElement === document.body) button.focus();
     };
   }
@@ -969,16 +1111,60 @@ html:has(.signin[open]) { overflow: hidden; }
 
   for (const choice of exampleChoices) choice.addEventListener("click", () => showExample(choice));
 
+  function configureDialog(dialog, closeButton) {
+    let closing;
+    let pressedBackdrop = false;
+
+    function close() {
+      if (closing || !dialog.open) return closing;
+      const animation = fadeOut(dialog);
+      if (!animation) {
+        dialog.close();
+        return;
+      }
+      dialog.classList.add("closing");
+      const finish = () => {
+        dialog.close();
+        dialog.classList.remove("closing");
+        animation.cancel();
+        closing = undefined;
+      };
+      closing = animation.finished.then(finish, finish);
+      return closing;
+    }
+
+    function onBackdrop(event) {
+      if (event.target !== dialog) return false;
+      const bounds = dialog.getBoundingClientRect();
+      return event.clientX < bounds.left || event.clientX > bounds.right ||
+        event.clientY < bounds.top || event.clientY > bounds.bottom;
+    }
+
+    closeButton.addEventListener("click", close);
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      close();
+    });
+    dialog.addEventListener("pointerdown", (event) => {
+      pressedBackdrop = onBackdrop(event);
+    });
+    dialog.addEventListener("click", (event) => {
+      if (pressedBackdrop && onBackdrop(event)) close();
+      pressedBackdrop = false;
+    });
+    return close;
+  }
+
   // ---------- sign in ----------
 
   let pendingEmail = "";
   const signin = $("signin");
-  let signinClosing;
+  const closeSignin = configureDialog(signin, $("closeSignin"));
   let signinResize;
 
   function showCodeForm(showCode) {
     const form = $(showCode ? "codeForm" : "emailForm");
-    const animate = form.hidden && signin.open && !signinClosing && motion.matches;
+    const animate = form.hidden && signin.open && !signin.classList.contains("closing") && motion.matches;
     const height = animate ? signin.offsetHeight : null;
     $("emailForm").hidden = showCode;
     $("codeForm").hidden = !showCode;
@@ -994,24 +1180,6 @@ html:has(.signin[open]) { overflow: hidden; }
     enter(form);
   }
 
-  function closeSignin() {
-    if (signinClosing || !signin.open) return signinClosing;
-    const animation = fadeOut(signin);
-    if (!animation) {
-      signin.close();
-      return;
-    }
-    signin.classList.add("closing");
-    const finish = () => {
-      signin.close();
-      signin.classList.remove("closing");
-      animation.cancel();
-      signinClosing = undefined;
-    };
-    signinClosing = animation.finished.then(finish, finish);
-    return signinClosing;
-  }
-
   for (const id of ["openSignin", "tryRoost"]) {
     $(id).addEventListener("click", (event) => {
       event.currentTarget.focus({ preventScroll: true });
@@ -1020,32 +1188,11 @@ html:has(.signin[open]) { overflow: hidden; }
       if (!$("codeForm").hidden) $("code").focus();
     });
   }
-  $("closeSignin").addEventListener("click", closeSignin);
-  signin.addEventListener("cancel", (event) => {
-    event.preventDefault();
-    closeSignin();
-  });
 
-  function onSignInBackdrop(event) {
-    if (event.target !== signin) return false;
-    const bounds = signin.getBoundingClientRect();
-    return event.clientX < bounds.left || event.clientX > bounds.right ||
-      event.clientY < bounds.top || event.clientY > bounds.bottom;
-  }
-
-  let pressedBackdrop = false;
-  signin.addEventListener("pointerdown", (event) => {
-    pressedBackdrop = onSignInBackdrop(event);
-  });
-  signin.addEventListener("click", (event) => {
-    if (pressedBackdrop && onSignInBackdrop(event)) closeSignin();
-    pressedBackdrop = false;
-  });
-
-  function busySignIn(button, text) {
+  function busySignIn(button) {
     const others = [$("emailBtn"), $("codeBtn"), $("resend"), $("otherEmail")].filter((control) => control !== button);
     others.forEach((control) => { control.disabled = true; });
-    const done = busy(button, text);
+    const done = busy(button);
     return () => {
       done();
       others.forEach((control) => { control.disabled = false; });
@@ -1055,8 +1202,8 @@ html:has(.signin[open]) { overflow: hidden; }
   async function sendCode(email, button) {
     if (button.disabled) return;
     const resending = button === $("resend");
-    const done = busySignIn(button, "Sending…");
-    say("signinNote", resending ? "Sending a new code…" : "Sending your sign-in code…");
+    const done = busySignIn(button);
+    showLoading("signinNote", resending ? "Sending a new code…" : "Sending your sign-in code…");
     try {
       await api("POST", "/api/auth/start", { email });
       pendingEmail = email.trim().toLowerCase();
@@ -1083,8 +1230,8 @@ html:has(.signin[open]) { overflow: hidden; }
   $("codeForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     if ($("codeBtn").disabled) return;
-    const done = busySignIn($("codeBtn"), "Signing in…");
-    say("signinNote", "Checking your sign-in code…");
+    const done = busySignIn($("codeBtn"));
+    showLoading("signinNote", "Checking your sign-in code…");
     try {
       await api("POST", "/api/auth/verify", { email: pendingEmail, code: $("code").value });
       await load(true);
@@ -1096,8 +1243,8 @@ html:has(.signin[open]) { overflow: hidden; }
   });
 
   $("signOut").addEventListener("click", async () => {
-    const done = busy($("signOut"), "Signing out…");
-    say("signoutNote", "");
+    const done = busy($("signOut"));
+    showLoading("signoutNote", "Signing out…");
     try {
       await api("POST", "/api/auth/signout");
       leaveSession("You signed out.");
@@ -1107,6 +1254,43 @@ html:has(.signin[open]) { overflow: hidden; }
       done();
     }
   });
+
+  // ---------- header and workspace navigation ----------
+
+  const siteHeader = $("siteHeader");
+  const workspaceNav = $("workspaceNav");
+  const updateScrollPadding = new ResizeObserver(() => {
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty("--header-height", `${siteHeader.offsetHeight}px`);
+    rootStyle.setProperty("--workspace-nav-height", `${workspaceNav.offsetHeight}px`);
+  });
+  updateScrollPadding.observe(siteHeader);
+  updateScrollPadding.observe(workspaceNav);
+
+  const workspacePanels = {
+    upcoming: "workspaceAgenda",
+    documents: "workspaceDocuments",
+    ask: "workspaceAsk",
+    settings: "workspaceSettings"
+  };
+  const workspaceTabs = workspaceNav.querySelectorAll("button");
+
+  function showWorkspace(name) {
+    const view = $("inView");
+    const previous = view.dataset.workspace;
+    if (name === previous) return;
+    $(workspacePanels[previous]).hidden = true;
+    view.dataset.workspace = name;
+    reveal(workspacePanels[name]);
+    for (const tab of workspaceTabs) tab.setAttribute("aria-pressed", String(tab.dataset.workspaceTarget === name));
+  }
+
+  for (const tab of workspaceTabs) {
+    tab.addEventListener("click", () => {
+      showWorkspace(tab.dataset.workspaceTarget);
+      if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: motion.matches ? "smooth" : "instant" });
+    });
+  }
 
   // ---------- coming up ----------
 
@@ -1118,7 +1302,8 @@ html:has(.signin[open]) { overflow: hidden; }
     if (!items.length) {
       $("dueMeta").textContent = "";
       const waitingForDocs = docs === null && $("docsRetry").hidden;
-      say("dueNote", waitingForDocs ? "Checking for documents…" : "");
+      if (waitingForDocs) showLoading("dueNote", "Checking for documents…", "content");
+      else say("dueNote", "");
       if (!$("dueEmpty").hidden || waitingForDocs) {
         box.replaceChildren();
         return;
@@ -1136,20 +1321,22 @@ html:has(.signin[open]) { overflow: hidden; }
     const overdue = items.filter((i) => i.overdue);
     const week = items.filter((i) => !i.overdue && i.days <= 7);
     const later = items.filter((i) => !i.overdue && i.days > 7);
-    const firstUpcoming = (week[0] || later[0] || {}).line;
+    const firstUpcoming = week[0] || later[0];
     say("dueMeta", `${plural(items.length, "date")} in the next 60 days`);
 
     const row = (i) => {
       const d = parseDay(i.due);
-      const highlight = i.line === firstUpcoming && !i.overdue;
-      return el("li", { class: `item${i.overdue ? " overdue" : ""}`,
+      const highlight = i === firstUpcoming;
+      const relativeDate = i.overdue ? `Overdue, was due ${when(i.days)}` : `Due ${when(i.days)}`;
+      return el("li", { class: `item${i.overdue ? " overdue" : ""}${highlight ? " next-due" : ""}`,
         "data-row-key": JSON.stringify([i.file_id ?? i.file, i.due, i.line]) },
-        el("div", { class: "date", "aria-hidden": "true" }, el("span", null, MONTHS[d.getMonth()]), el("b", null, d.getDate()), el("span", null, DAYS[d.getDay()])),
+        el("time", { class: "date", datetime: i.due, "aria-label": `Due ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}` },
+          el("span", null, MONTHS[d.getMonth()]), el("b", null, d.getDate()), el("span", null, DAYS[d.getDay()])),
         el("div", null,
-          el("p", { class: "what" }, highlight ? el("mark", null, i.line) : i.line),
+          el("p", { class: "what" }, i.line),
           el("div", { class: "tags" },
             el("span", { class: i.overdue ? "late" : i.urgency === "high" ? "urgent" : "" },
-              i.overdue ? `Overdue, was due ${when(i.days)}` : `Due ${when(i.days)}`),
+              highlight ? el("mark", null, relativeDate) : relativeDate),
             el("span", { class: "tag-urgency" }, mark(i.overdue ? "high" : i.urgency), i.overdue ? "Urgent" : URGENCY[i.urgency]),
             el("span", null, NEXT[i.next_action]),
             el("span", null, `from ${i.file}`))));
@@ -1162,8 +1349,8 @@ html:has(.signin[open]) { overflow: hidden; }
   async function refreshDue(retry = false) {
     const request = {};
     dueRequest = request;
-    const done = retry ? busy($("dueRetry"), "Retrying…") : null;
-    say("dueNote", "Loading upcoming dates…");
+    const done = retry ? busy($("dueRetry")) : null;
+    showLoading("dueNote", "Loading upcoming dates…", dueItems === null ? "content" : "line");
     try {
       const data = await api("GET", "/api/due?days=60");
       if (dueRequest !== request) return;
@@ -1247,9 +1434,9 @@ html:has(.signin[open]) { overflow: hidden; }
     document.querySelectorAll("[data-doc-action]").forEach((control) => { control.disabled = busy; });
   }
 
-  function beginDocumentChange(button, label) {
+  function beginDocumentChange(button) {
     if (docsBusy) return;
-    const done = busy(button, label);
+    const done = busy(button);
     setDocumentsBusy(true);
     return () => {
       setDocumentsBusy(false);
@@ -1259,9 +1446,9 @@ html:has(.signin[open]) { overflow: hidden; }
 
   async function refreshDocs(retry = false) {
     if (docsBusy) return;
-    const done = retry ? busy($("docsRetry"), "Retrying…") : null;
+    const done = retry ? busy($("docsRetry")) : null;
     setDocumentsBusy(true);
-    say("docsState", "Loading your documents…");
+    showLoading("docsState", "Loading your documents…", "content");
     renderAskAvailability();
     try {
       const data = await api("GET", "/api/documents");
@@ -1290,47 +1477,58 @@ html:has(.signin[open]) { overflow: hidden; }
     return parts.length ? parts.join(", ") + "." : "No changes.";
   }
 
-  let uploadButton;
+  const fileInput = $("file");
+  const addButton = $("addBtn");
+  const dueAddButton = $("dueAddBtn");
+  let uploadButton = addButton;
 
-  function chooseFile(button) {
-    uploadButton = button;
-    $("file").click();
+  for (const button of [addButton, dueAddButton]) {
+    button.addEventListener("click", () => {
+      uploadButton = button;
+      fileInput.click();
+    });
   }
 
   async function uploadFile(file, button) {
     if (!file) return;
-    const done = beginDocumentChange(button, "Adding…");
+    const fromAgenda = button === dueAddButton;
+    const wasFocused = button === document.activeElement;
+    const done = beginDocumentChange(button);
     if (!done) {
-      $("file").value = "";
+      fileInput.value = "";
       return;
     }
-    const note = button === $("dueAddBtn") ? "dueActionNote" : "docsNote";
-    const wasFocused = button === $("dueAddBtn") && button === document.activeElement;
-    say("docsNote", "");
-    say("dueActionNote", "");
-    say(note, `Reading ${file.name} for dates…`);
+    const reading = `Reading ${file.name} for dates…`;
+    showLoading("docsNote", reading);
+    if (fromAgenda) showLoading("dueActionNote", reading);
+    else say("dueActionNote", "");
     try {
       const data = await api("POST", "/api/upload", file, { "X-Filename": encodeURIComponent(file.name) });
       renderDocs(data.documents, data.usage);
-      say("docsNote", summarise(data.summary), Boolean(data.summary.skipped?.length));
+      const summary = summarise(data.summary);
+      const skipped = Boolean(data.summary.skipped?.length);
+      say("docsNote", summary, skipped);
+      if (fromAgenda) say("dueActionNote", summary, skipped);
       await refreshDue();
-      say("dueActionNote", "");
-      if (wasFocused && document.activeElement === document.body && $("dueEmpty").hidden && session) $("dueTitle").focus();
+      if (fromAgenda && wasFocused && $("dueEmpty").hidden && !$("workspaceAgenda").hidden &&
+          session && document.activeElement === document.body) $("dueTitle").focus();
     } catch (err) {
-      showError(note, err);
+      showError("docsNote", err);
+      if (fromAgenda) showError("dueActionNote", err);
     } finally {
       done();
-      $("file").value = "";
+      fileInput.value = "";
     }
   }
 
   async function addSamples() {
     const button = $("samplesBtn");
     const wasFocused = button === document.activeElement;
-    const done = beginDocumentChange(button, "Adding sample documents…");
+    const done = beginDocumentChange(button);
     if (!done) return;
-    say("docsNote", "");
-    say("dueActionNote", "Reading the sample documents for dates…");
+    const reading = "Reading the sample documents for dates…";
+    showLoading("docsNote", reading);
+    showLoading("dueActionNote", reading);
     try {
       const data = await api("POST", "/api/samples");
       renderDocs(data.documents, data.usage);
@@ -1339,6 +1537,7 @@ html:has(.signin[open]) { overflow: hidden; }
       say("dueActionNote", "");
       if (wasFocused && document.activeElement === document.body && $("dueEmpty").hidden && session) $("dueTitle").focus();
     } catch (err) {
+      showError("docsNote", err);
       showError("dueActionNote", err);
     } finally {
       done();
@@ -1346,11 +1545,10 @@ html:has(.signin[open]) { overflow: hidden; }
   }
 
   async function removeDoc(d, button, note) {
-    const done = beginDocumentChange(button, "Removing…");
+    const done = beginDocumentChange(button);
     if (!done) return;
-    button.setAttribute("aria-label", `Removing ${d.name}`);
     say("docsNote", "");
-    say(note, `Removing ${d.name}…`);
+    showLoading(note, `Removing ${d.name}…`);
     const currentSession = session;
     try {
       const data = await api("POST", `/api/documents/${encodeURIComponent(d.id)}/delete`);
@@ -1359,30 +1557,30 @@ html:has(.signin[open]) { overflow: hidden; }
       if (session !== currentSession) return;
       renderDocs(data.documents, data.usage);
       say("docsNote", `${d.name} removed.`);
-      $("docsTitle").focus();  // the row that had focus is gone
+      if (!$("workspaceDocuments").hidden && document.activeElement === document.body) $("docsTitle").focus();
       await refreshDue();
     } catch (err) {
       showError(note, err);
     } finally {
-      button.setAttribute("aria-label", `Yes, remove ${d.name}`);
       done();
     }
   }
 
-  $("addBtn").addEventListener("click", () => chooseFile($("addBtn")));
-  $("dueAddBtn").addEventListener("click", () => chooseFile($("dueAddBtn")));
+  $("forwardHelp").addEventListener("toggle", (event) => {
+    if (event.currentTarget.open) enter(event.currentTarget.querySelector(".forward"));
+  });
   $("samplesBtn").addEventListener("click", addSamples);
-  $("file").addEventListener("change", () => uploadFile($("file").files[0], uploadButton || $("addBtn")));
+  fileInput.addEventListener("change", () => uploadFile(fileInput.files[0], uploadButton));
   const drop = $("drop");
   ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); if (!docsBusy) drop.classList.add("over"); }));
   ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
-  drop.addEventListener("drop", (e) => uploadFile(e.dataTransfer.files[0], $("addBtn")));
+  drop.addEventListener("drop", (e) => uploadFile(e.dataTransfer.files[0], addButton));
 
   $("syncBtn").addEventListener("click", async () => {
-    const done = beginDocumentChange($("syncBtn"), "Checking…");
+    const done = beginDocumentChange($("syncBtn"));
     if (!done) return;
     say("dueActionNote", "");
-    say("docsNote", "Checking your documents and forwarded email…");
+    showLoading("docsNote", "Checking your documents and forwarded email…");
     try {
       const data = await api("POST", "/api/sync");
       renderDocs(data.documents, data.usage);
@@ -1414,7 +1612,7 @@ html:has(.signin[open]) { overflow: hidden; }
     control.disabled = true;
     $("testBtn").disabled = true;
     const want = !me.reminders;
-    say("remNote", want ? "Turning reminders on…" : "Turning reminders off…");
+    showLoading("remNote", want ? "Turning reminders on…" : "Turning reminders off…");
     try {
       const data = await api("POST", "/api/settings", { reminders: want });
       me.reminders = data.reminders;
@@ -1430,9 +1628,9 @@ html:has(.signin[open]) { overflow: hidden; }
   });
 
   $("testBtn").addEventListener("click", async () => {
-    const done = busy($("testBtn"), "Sending…");
+    const done = busy($("testBtn"));
     $("remSwitch").disabled = true;
-    say("remNote", "Checking for dates to send you…");
+    showLoading("remNote", "Checking for dates to send you…");
     try {
       const data = await api("POST", "/api/digest/test");
       say("remNote", data.result === "sent" ? `Sent to ${data.email}. Check your inbox (and spam).` : "Nothing is due in the next week, so there's nothing to send.");
@@ -1450,10 +1648,11 @@ html:has(.signin[open]) { overflow: hidden; }
     const hasDocs = Boolean(docs?.length);
     $("q").disabled = !hasDocs;
     $("askBtn").disabled = !hasDocs || asking;
-    const message = $("docsRetry").hidden || docsBusy
-      ? "Waiting for your documents to load…"
-      : "Retry loading your documents to ask a question.";
-    say("askAvailability", hasDocs ? "" : docs ? "Add a document to ask a question." : message);
+    if (docs === null && ($("docsRetry").hidden || docsBusy)) {
+      showLoading("askAvailability", "Waiting for your documents to load…");
+    } else {
+      say("askAvailability", hasDocs ? "" : docs ? "Add a document to ask a question." : "Retry loading your documents to ask a question.");
+    }
     if (!hasDocs) {
       $("answer").replaceChildren();
       say("askNote", "");
@@ -1498,7 +1697,7 @@ html:has(.signin[open]) { overflow: hidden; }
       return;
     }
     asking = true;
-    const done = busy($("askBtn"), "Looking…");
+    const done = busy($("askBtn"));
     const previous = $("answer").firstElementChild;
     if (previous) {
       previous.setAttribute("aria-hidden", "true");
@@ -1511,7 +1710,7 @@ html:has(.signin[open]) { overflow: hidden; }
       }
     }
     say("askResult", "");
-    say("askNote", "Looking through your documents…");
+    showLoading("askNote", "Looking through your documents…", "content");
     try {
       const data = await api("GET", `/api/ask?q=${encodeURIComponent(question)}`);
       if (docs?.length) {
@@ -1557,11 +1756,11 @@ html:has(.signin[open]) { overflow: hidden; }
       say("delNote", "Wait for the document update to finish, then try again.", true);
       return;
     }
-    const done = busy(button, "Deleting…");
+    const done = busy(button);
     setDocumentsBusy(true);
     cancel.disabled = true;
     $("signOut").disabled = true;
-    say("delNote", "Deleting your account and removing your documents…");
+    showLoading("delNote", "Deleting your account and removing your documents…");
     try {
       await api("POST", "/api/account/delete");
       leaveSession("Your account is deleted, along with your documents. You can sign up again any time.");
@@ -1581,10 +1780,10 @@ html:has(.signin[open]) { overflow: hidden; }
     docs = null;
     dueItems = null;
     dueRequest = undefined;
-    uploadButton = undefined;
     $("whoEmail").textContent = "";
     $("remTo").textContent = "";
     $("fwdFrom").textContent = "your sign-in address";
+    $("forwardHelp").open = false;
     $("dueEmpty").hidden = true;
     $("dueRetry").hidden = true;
     $("dueMeta").textContent = "";
@@ -1600,6 +1799,7 @@ html:has(.signin[open]) { overflow: hidden; }
     for (const id of ["dueNote", "dueActionNote", "docsNote", "docsState", "remNote", "askNote", "askResult", "askAvailability", "delNote", "signoutNote"]) {
       say(id, "");
     }
+    showWorkspace("upcoming");
   }
 
   function leaveSession(message, bad = false) {
@@ -1620,6 +1820,7 @@ html:has(.signin[open]) { overflow: hidden; }
     $("startView").hidden = true;
     $("outView").hidden = signedIn;
     $("landingNav").hidden = signedIn;
+    workspaceNav.hidden = !signedIn;
     $("inView").hidden = !signedIn;
     $("who").hidden = !signedIn;
     document.querySelector(".wrap").classList.toggle("signed-in", signedIn);
@@ -1641,9 +1842,9 @@ html:has(.signin[open]) { overflow: hidden; }
   async function load(afterSignIn = false) {
     const retry = !$("startRetry").hidden;
     const moveFocus = afterSignIn || (retry && $("startRetry") === document.activeElement);
-    const done = retry ? busy($("startRetry"), "Retrying…") : null;
-    say("startNote", "Loading roost…");
-    if (afterSignIn) say("signinNote", "Opening your roost…");
+    const done = retry ? busy($("startRetry")) : null;
+    showLoading("startNote", "Loading roost…", "page");
+    if (afterSignIn) showLoading("signinNote", "Opening your roost…");
     try {
       me = await api("GET", "/api/me");
     } catch (err) {
@@ -1659,6 +1860,7 @@ html:has(.signin[open]) { overflow: hidden; }
       done?.();
     }
     $("startRetry").hidden = true;
+    say("startNote", "");
     say("signinNote", "");
     say("landingNote", "");
     if (me.signed_in && signin.open) await closeSignin();
