@@ -4,24 +4,26 @@ This file provides guidance to coding agents (Claude Code and others) when worki
 
 ## Status
 
-`development_plan.md` is the source of truth for scope, phases and checklist. The multi-user product ("never miss what's due", Phase 6) is live at https://roost-b6xbd.sprites.app. What remains is Phase 5: the demo video, the social post and the submission form.
+`development_plan.md` tracks scope, submission tasks, judging and cleanup. The multi-user app is hosted at https://roost-b6xbd.sprites.app. The demo recording is complete. Check Phase 5 for the upload, social post and submission form.
+
+Keep `README.md` strictly under 2,500 characters, including Markdown. Put detailed setup and operational guidance in this file.
 
 ## Commands
 
 ```sh
-python3 -m unittest discover -s tests -t .                       # all tests (local; fakes, no network)
+python3 -m unittest discover -s tests -t .                       # all tests (local fakes)
 python3 -m unittest tests.test_multiuser.InboxTest               # one class
-./scripts/deploy.sh                                              # push code, samples and the page to the Sprite, restart
-./scripts/deploy.sh api                                          # same, but leave the live page (web/index.html) alone
+./scripts/deploy.sh                                              # push code, assets, samples and HTML pages, then restart
+./scripts/deploy.sh api                                          # push code, assets and samples, then restart
 ./scripts/smoke.sh                                               # live pass on the Sprite that deletes its own account (once per code version; --force)
-python3 scripts/preview.py                                       # the local page against the live API: http://localhost:8765
+python3 scripts/preview.py                                       # local HTML and assets with the live API at http://localhost:8765
 ./scripts/set-token.sh                                           # create ROOST_TOKEN in .env (if missing), install its hash on the Sprite
 ./scripts/create-index.sh                                        # one-time: create the roost-nest index with the .env key
 ```
 
 The gateway only works from inside the Sprite, so anything that touches Box, Pinecone or AgentMail must run there (`sprite exec --no-stdin -- sh -c 'cd /home/sprite/roost && python3 ...'`). Local Python is 3.9; the Sprite has 3.13, so keep code 3.9-compatible. `pdftotext` (poppler-utils) is installed on the Sprite but not locally, so PDF support only shows up there.
 
-**Before deploying the page:** the owner must see and approve a local preview (`scripts/preview.py`, or screenshots from a local server with the fakes) first. Server-only changes go out with `deploy.sh api`.
+Get owner approval of a local preview before deploying visible page or stylesheet changes. Use `scripts/preview.py` or screenshots from a local server with fakes. The default preview uses the live API, so signing in creates a real demo account. Server-only changes go out with `deploy.sh api`.
 
 ## What roost is
 
@@ -35,7 +37,7 @@ Deadline: midnight PST Sun Nov 29 2026 (08:00 WAT Mon Nov 30). Sprite + connecto
 
 One stdlib HTTP service (`service.py`) on port 8080, run as the Sprite service `roost`.
 
-- **Routes.** Page: `GET /`, `/assets/*`, `/healthz`. Sign-in: `POST /api/auth/start|verify|signout`, `GET /auth?t=`. Signed in (cookie `roost_session`): `GET /api/me|documents|due|ask`, `POST /api/upload|samples|documents/<id>/delete|sync|settings|digest/test|account/delete`. Owner (`X-Roost-Token`): `POST /internal/sync-all|digest|delete-user`.
+- **Routes.** `GET /` serves `web/index.html`. Missing page paths return `web/404.html` with HTTP 404. The API and internal routes keep JSON errors. The pages share `/assets/layout.css`. `GET /healthz` returns plain text. Sign-in uses `POST /api/auth/start|verify|signout` and `GET /auth?t=`. Signed-in routes are `GET /api/me|documents|due|ask` and `POST /api/upload|samples|documents/<id>/delete|sync|settings|digest/test|account/delete`. Owner routes are `POST /internal/sync-all|digest|delete-user`.
 - **Security.** Every `POST /api/*` needs `X-Requested-With: roost` (CSRF). Sessions are `HttpOnly; Secure; SameSite=Lax`, 30 days. Sign-in tokens, codes and session ids are stored only as SHA-256. The owner token lives only in the local `.env` and the GitHub secret; the Sprite keeps its hash in `data/token.sha256` and fails closed (503) without it. The page has a strict CSP (`default-src 'none'`, self only); render document and email text with `textContent`, never `innerHTML`.
 - **Accounts** (`accounts.py`): `data/accounts.json`, `signin.json`, `sessions.json`. Limits: 40 users, 3 sign-in emails per address per hour, 20 overall, 5 code attempts, 15-minute codes. A sign-in request carrying the owner token is a **test** sign-in: it skips and doesn't count towards those limits, and the account is marked `test` (no daily digest). `delete_user` drops the account and its sessions and voids pending sign-ins.
 - **Per user** (`userspace.py`): Box folder `roost/users/<uid>/`, Pinecone namespace `u-<uid>`, state `data/users/<uid>/nest.json` (per file: Box sha1, name, chunk count, size, due items) and `history/`. Limits: 10 files, 10 MB, 5 MB per file; types from `extract.supported_extensions()`. `erase` empties every Box file, clears the namespace, removes the state and the account.
@@ -66,19 +68,33 @@ Design decisions live in `PRODUCT.md`, `DESIGN.md` and `.impeccable/surfaces/web
 - **Tests never spend real users' limits:** use fakes locally; live checks go through `smoke.sh` (test sign-in, test email budget, deletes its account).
 - **Written fresh this week.** Keep the commit history within Nov 23–29; no AI attribution in commits.
 
-## Sprite commands
+## Sprite setup
+
+1. Install the [Sprite CLI](https://docs.fly.io/sprites), then run `sprite login`. Create and select the Sprite.
 
 ```sh
-sprite create --skip-console --label env=hacksgiving roost && sprite use roost   # URL: https://roost-b6xbd.sprites.app
-sprite exec --no-stdin -- sprite-env services create roost --cmd python3 \
-  --args /home/sprite/roost/service.py --dir /home/sprite/roost --http-port 8080
-sprite exec --no-stdin -- sprite-env services restart roost
-sprite config update --url-auth public
-sprite exec --no-stdin -- curl -s https://api.sprites.dev/v1/gateway/list        # verify connectors
-sprite checkpoint create --comment "..."                                          # snapshot before risky changes
+sprite create --skip-console --label env=hacksgiving roost && sprite use roost
 ```
 
-Connectors (Box, Pinecone, AgentMail) are granted in the Fly dashboard to the label `env=hacksgiving`; they are default-deny.
+2. Grant Box, Pinecone and AgentMail to `env=hacksgiving` in the Fly dashboard under Connectors. Create a `roost` folder in the Box root. Scope AgentMail to one inbox and set `ROOST_INBOX` on the service if you use a different address.
+3. Put `PINECONE_API_KEY` in the local `.env` and run `./scripts/create-index.sh`. Run `./scripts/set-token.sh` and add the resulting `ROOST_TOKEN` as a GitHub repository secret for the daily workflow.
+4. Run `./scripts/deploy.sh` to copy the files. On the first run it reports that the service is missing. Create the service, enable public access, and optionally install PDF support.
+
+```sh
+sprite exec --no-stdin -- sprite-env services create roost --cmd python3 \
+  --args /home/sprite/roost/service.py --dir /home/sprite/roost --http-port 8080
+sprite config update --url-auth public
+sprite exec --no-stdin -- sudo apt-get install -y poppler-utils
+```
+
+5. For another Sprite URL, set `ROOST_PUBLIC_URL` on the service for email links and update `ROOST_URL` in the workflow. Set `ROOST_URL` for the local preview when using that Sprite. Verify the connectors and run the smoke test.
+
+```sh
+sprite exec --no-stdin -- curl -s https://api.sprites.dev/v1/gateway/list
+./scripts/smoke.sh
+```
+
+Use `sprite exec --no-stdin -- sprite-env services restart roost` to restart the service and `sprite checkpoint create --comment "..."` to take a checkpoint.
 
 ## After judging (Dec 1 2026)
 

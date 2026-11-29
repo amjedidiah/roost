@@ -16,7 +16,7 @@ for f in $files; do
     { sleep 5; sprite file push -p "$f" "/home/sprite/roost/$f" >/dev/null; }
 done
 if ! sprite exec --no-stdin -- sprite-env services restart roost >/dev/null 2>&1; then
-  echo "Pushed. No roost service to restart yet; create it once (see README, step 1), then deploy again." >&2
+  echo "Pushed. No roost service to restart yet. See Sprite setup in AGENTS.md." >&2
   exit 1
 fi
 sprite exec --no-stdin -- sprite-env services get roost

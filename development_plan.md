@@ -143,7 +143,7 @@ credential.
 
 > Goal: A submittable entry with a clean, honest story.
 
-- [x] `README`: what it does, the two connectors, run steps, the "triggered not scheduled" caveat
+- [x] `README`: how to try roost, what each connector does, and links to setup and deployment instructions
 - [x] Web page at `GET /` (Swiss Data Sheet design via impeccable): token field, sample questions, decision
       sheet, nest list, re-ingest. Token-only access; judges get a token on request. **Superseded Nov 26** by
       the multi-user dark page (Phase 6); the token page and its routes are gone
