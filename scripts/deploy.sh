@@ -9,14 +9,24 @@ files="service.py auth.py accounts.py userspace.py digest.py mail.py inbox.py st
        gateway.py box.py nest.py ingest.py decide.py ask.py rerank.py scripts/smoke.py \
        web/assets/schibsted-grotesk.woff2 web/assets/OFL.txt web/assets/layout.css sample-docs/*.md"
 if [ "${1:-}" != "api" ]; then files="$files web/index.html web/404.html"; fi
-for f in $files; do
+
+printf 'Checking access to the selected Sprite…\n'
+sprite info >/dev/null
+
+set -- $files
+total=$#
+index=0
+for f do
+  index=$((index + 1))
+  printf '[%s/%s] Uploading %s\n' "$index" "$total" "$f"
   # the gateway answers 503 now and then; try each file three times
-  sprite file push -p "$f" "/home/sprite/roost/$f" >/dev/null 2>&1 ||
-    { sleep 2; sprite file push -p "$f" "/home/sprite/roost/$f" >/dev/null 2>&1; } ||
-    { sleep 5; sprite file push -p "$f" "/home/sprite/roost/$f" >/dev/null; }
+  sprite file push -p "$f" "/home/sprite/roost/$f" ||
+    { printf 'Retrying %s in 2 seconds.\n' "$f" >&2; sleep 2; sprite file push -p "$f" "/home/sprite/roost/$f"; } ||
+    { printf 'Retrying %s in 5 seconds.\n' "$f" >&2; sleep 5; sprite file push -p "$f" "/home/sprite/roost/$f"; }
 done
-if ! sprite exec --no-stdin -- sprite-env services restart roost >/dev/null 2>&1; then
-  echo "Pushed. No roost service to restart yet. See Sprite setup in AGENTS.md." >&2
+printf 'Restarting the Roost service…\n'
+if ! sprite exec --no-stdin -- sprite-env services restart roost; then
+  echo "Files uploaded. The Roost service could not be restarted. See Sprite setup in AGENTS.md." >&2
   exit 1
 fi
 sprite exec --no-stdin -- sprite-env services get roost
